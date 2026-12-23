@@ -17,6 +17,7 @@ fn fresh_profile_renders_and_has_both_extensions() -> Result<()> {
     crate::install::install(data, &progress)?;
     let profile = data.join("test-profile");
     crate::profile::create(&profile)?;
+    crate::home::install(&data.join("runtime"), &profile)?;
     let html = data.join("sample.html");
     fs::write(
         &html,

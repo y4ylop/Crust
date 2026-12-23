@@ -1,4 +1,4 @@
-CRUST   /   0.1.0 preview   /   Windows 11 x64
+CRUST   /   0.2.0 preview   /   Windows 11 x64
 
 GET STARTED
 
@@ -41,3 +41,16 @@ codes, browser profile files or vault details when reporting a problem.
 To remove Crust, close the browser and remove the launcher and runtime.
 Keep the profiles folder if you want your bookmarks, history and local
 extension data. Deleting profiles permanently removes that local data.
+
+UPGRADING AND USING HOME
+
+Close Crust first. Extract this build into a fresh directory and use the
+new launcher. Keep your existing data directory and profile name.
+
+Press Ctrl+T and choose Add site. Drop a shortcut on another to group them.
+Drop it on an edge to reorder. Ctrl+D saves the current page. Bookmarks
+lets you pin a saved site or open the full library with Manage.
+
+Choose Customize for wallpapers, solid colors, day and night backgrounds,
+matching accents, glass tiles, clean mode, a clock and home CSS. Changes
+stay in the current profile. Open HOME.md for more details.

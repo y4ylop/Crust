@@ -1,6 +1,6 @@
 /* Crust • only the main browser chrome. Keep identity, HTTPS, permissions,
    updates, extension notices, private mode and the application menu intact. */
-@-moz-document url("chrome://browser/content/browser/browser.xhtml") {
+@-moz-document url("chrome://browser/content/browser.xhtml"), url("chrome://browser/content/browser/browser.xhtml") {
   :root:not([uidensity="touch"]) {
     --tab-min-height: 30px !important;
     --tab-block-margin: 3px !important;
@@ -19,11 +19,11 @@
       --toolbar-field-color: light-dark(#17171a, #eeeeef) !important;
       --toolbox-border-bottom-color: light-dark(#e7e5e1, #353537) !important;
     }
-    .tab-background[selected] {
-      box-shadow: inset 0 -2px light-dark(#cb5836, #f79668) !important;
+    .tabbrowser-tab[selected] .tab-background, .tab-background[selected] {
+      box-shadow: inset 0 -2px var(--crust-accent, light-dark(#cb5836, #f79668)) !important;
     }
     #urlbar[focused] > #urlbar-background {
-      outline: 2px solid light-dark(#c8512f, #fa9e77) !important;
+      outline: 2px solid var(--crust-accent, light-dark(#c8512f, #fa9e77)) !important;
       outline-offset: -1px !important;
     }
   }

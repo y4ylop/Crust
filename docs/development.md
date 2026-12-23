@@ -62,6 +62,20 @@ For the Windows archive test, set `CRUST_WIN_INSTALLER` to a local copy of the i
 cargo test --release --locked real_windows_archive -- --ignored
 ```
 
+## Home page
+
+The Rust launcher embeds the files under [ui/home](../ui/home) and installs them through [src/home.rs](../src/home.rs). A local ESR AutoConfig file registers a window actor for the top-level home and new tab documents in marked Crust profiles. This is privileged browser integration. Review changes to the AutoConfig loader and actors carefully. Extension signing and browser sandbox preferences remain at Firefox's defaults.
+
+The parent checks the document and private browsing state, talks to Places and writes validated settings to a fixed file under the active profile. The child renders the UI. Separate shadow roots isolate the editable home surface from the settings controls. Dynamic content uses DOM text and validated links.
+
+Run the pure model tests with Node.js 22 or newer. Node is only a test dependency.
+
+```sh
+node --test tests/home.mjs
+```
+
+For every ESR update, check startup and Ctrl+T with a fresh profile and an upgraded one. Use actual pointer input to group and reorder pins. Change a background with two tabs open, save a bookmark, unpin it and restart. Confirm the bookmark remains. Switch the OS theme in both directions and check the selected tab and wallpaper. Check that private windows keep their own start page. Test the file picker, custom CSS reset and bookmark manager on each desktop. These checks cover browser interfaces that can change between ESR releases.
+
 ## Changing the defaults
 
 - [src/profile.rs](../src/profile.rs) defines new profiles, preferences and toolbar placements. [ui](../ui) contains the embedded icon and stylesheets. Rebuild and use a new profile name to see changes. For example, run `./target/release/crust --profile layout-test` on Linux.

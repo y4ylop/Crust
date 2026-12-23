@@ -3,6 +3,7 @@
 #[cfg(not(all(target_arch = "x86_64", any(windows, target_os = "linux"))))]
 compile_error!("Crust currently packages Firefox for x86-64 Windows and Linux only.");
 
+mod home;
 mod install;
 mod profile;
 #[cfg(test)]
@@ -15,7 +16,7 @@ use std::{
     process::{Command, ExitCode},
 };
 
-const HELP: &str = "Crust 0.1.0
+const HELP: &str = "Crust 0.2.0
 
 crust [--profile NAME] [--private | --addons | --check | --setup-only] [https://example.org]
 
@@ -179,6 +180,7 @@ fn run(args: Vec<String>) -> Result<ExitCode> {
             "The Crust runtime is incomplete. Close Crust, rename the runtime folder to runtime-old, then reopen Crust. Keep profiles in place."
         );
         profile::create(&path)?;
+        home::install(&runtime, &path)?;
     }
     if opt.mode == Mode::Setup {
         ui::show(

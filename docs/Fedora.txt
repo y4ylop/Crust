@@ -1,4 +1,4 @@
-CRUST   /   0.1.0 preview   /   Linux x86-64
+CRUST   /   0.2.0 preview   /   Linux x86-64
 
 Extract the archive in your file manager. Open a terminal in the extracted
 folder and run
@@ -32,3 +32,16 @@ Crust stores the runtime and profiles in $XDG_DATA_HOME/crust-browser
 or ~/.local/share/crust-browser by default. To uninstall, close Crust
 and remove its launcher and runtime. Keep profiles if you want to retain
 local settings, bookmarks, history and extension data.
+
+UPGRADING AND USING HOME
+
+Close Crust first. Extract this build into a fresh directory and use the
+new launcher. Keep your existing data directory and profile name.
+
+Press Ctrl+T and choose Add site. Drop a shortcut on another to group them.
+Drop it on an edge to reorder. Ctrl+D saves the current page. Bookmarks
+lets you pin a saved site or open the full library with Manage.
+
+Choose Customize for wallpapers, solid colors, day and night backgrounds,
+matching accents, glass tiles, clean mode, a clock and home CSS. Changes
+stay in the current profile. Open HOME.md for more details.

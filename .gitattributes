@@ -7,3 +7,6 @@
 *.ico binary
 *.zip binary
 *.tar.gz binary
+*.cfg text eol=lf
+*.mjs text eol=lf
+*.html text eol=lf

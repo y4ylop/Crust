@@ -1,0 +1,76 @@
+* { box-sizing: border-box }
+[hidden] { display: none !important }
+.wallpaper {
+  position: absolute; inset: 0; overflow: hidden; background: var(--bg) center / cover;
+  --sky: #dfbfb4; --horizon: #ffe1b9; --haze: #f7ae7c;
+  --far: #f4a572; --ridge: #d5734f; --near: #ac543c; --edge: #814037;
+  --sun: #fff2c9;
+}
+.tide {
+  --sky: #6ba5b4; --horizon: #c0e0da; --haze: #fbddab;
+  --far: #8cbdc4; --ridge: #548e9e; --near: #357188; --edge: #1c4d63;
+}
+.night {
+  --sky: #161b37; --horizon: #484773; --haze: #e4979d;
+  --far: #665b84; --ridge: #463d67; --near: #2c2949; --edge: #1d1e39;
+  --sun: #f8e7ec;
+}
+.wallpaper:is(.dunes,.tide,.night) { background: linear-gradient(var(--sky), var(--horizon) 47%, var(--haze) 83%) }
+.wallpaper:not(.dunes,.tide,.night) > * { display: none }
+.sun {
+  position: absolute; width: min(16vh, 11vw); aspect-ratio: 1; border-radius: 50%;
+  left: 15%; top: 19%; background: var(--sun); box-shadow: 0 0 65px #ffe7ab61;
+}
+.night .sun { box-shadow: 0 0 70px #ead3ff57 }
+.hill { position: absolute; border-radius: 50%; height: 72%; width: 128% }
+.far { top: 66%; left: -39%; background: var(--far); transform: rotate(2deg) }
+.ridge { top: 59%; right: -68%; background: var(--ridge); transform: rotate(-14deg) }
+.near { top: 74%; left: -64%; background: var(--near); transform: rotate(11deg) }
+.edge { top: 79%; right: -60%; background: var(--edge); transform: rotate(-10deg) }
+.home {
+  position: absolute; inset: 0; overflow: auto; display: flex; flex-direction: column; align-items: center;
+  padding: 82px 12px; color: var(--ink); text-align: center; scrollbar-width: thin;
+}
+.content { margin: auto; width: min(100%, 734px); display: grid; justify-items: center; gap: 28px }
+.brand { display: flex; align-items: center; gap: 11px; font-weight: 670; font-size: 38px; line-height: 1; letter-spacing: -1.9px }
+.brand svg { height: 50px; width: 50px }
+.clock { font-size: clamp(42px, 7vw, 76px); font-weight: 450; line-height: 1; font-variant-numeric: tabular-nums; letter-spacing: -.045em }
+.clock.serif { font-family: Georgia, serif }
+.clock.mono { font-family: ui-monospace, monospace }
+.clock:not([hidden]) + .brand { display: none }
+.pins { display: flex; justify-content: center; align-items: start; flex-wrap: wrap; gap: 16px 4px; max-width: 100% }
+.pin { width: 88px; position: relative; border-radius: 14px; flex: none }
+button, a { cursor: pointer; color: inherit; background: transparent; border: 0; font: inherit; padding: 0; text-decoration: none }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px }
+.shortcut { width: 100%; display: flex; align-items: center; flex-direction: column; gap: 8px; padding: 5px 0; border-radius: 12px }
+.tile {
+  display: grid; place-items: center; position: relative; width: 58px; height: 58px;
+  border-radius: 17px; font-size: 23px; font-weight: 640; letter-spacing: -.03em;
+  background: var(--tone, #28262b); color: #fff; box-shadow: 0 2px 4px #26121621;
+  transition: transform .15s ease, box-shadow .15s ease;
+}
+.tile img { width: 32px; height: 32px; object-fit: contain; pointer-events: none }
+.tile:has(img:not([hidden])) { background: #fffcf7 }
+.tile:has(img:not([hidden])) b { display: none }
+.tile b { font-weight: 620 }
+.glass .tile, .glass .tile:has(img:not([hidden])) {
+  background: linear-gradient(145deg, #ffffff54, #ffffff1a); border: 1px solid #ffffff80;
+  backdrop-filter: blur(15px) saturate(135%); color: inherit; box-shadow: inset 0 1px #ffffff85, 0 4px 10px #0001;
+}
+.tile.group { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 3px; padding: 7px; background: #ffffff9e }
+.group b { background: var(--tone); color: white; border-radius: 6px; font-size: 11px; width: 100%; line-height: 20px }
+.label { font-size: 12px; font-weight: 520; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; max-width: 86px; padding: 1px 3px }
+.add .tile { background: #fffc; color: #343136; border: 1px dashed #403a3c99; font-weight: 400; box-shadow: none }
+.edit { position: absolute; top: -3px; right: 0; width: 25px; height: 25px; border-radius: 50%; color: var(--fg); background: var(--panel); box-shadow: 0 2px 6px #0002; opacity: 0; font-size: 10px }
+.pin:is(:hover,:focus-within) .edit { opacity: 1 }
+.shortcut:hover .tile { transform: translateY(-3px); box-shadow: 0 6px 15px #26121627 }
+[data-drop=inside] .tile { outline: 3px solid var(--accent); outline-offset: 3px }
+[data-drop=before] { box-shadow: -3px 0 var(--accent) }
+[data-drop=after] { box-shadow: 3px 0 var(--accent) }
+.photo .brand, .photo .clock, .photo .label, .photo .glass .tile { text-shadow: 0 1px 5px #000a, 0 1px 12px #0008 }
+@media (prefers-reduced-motion: reduce) { .tile { transition: none } }
+@media (pointer:coarse) { .edit { opacity: 1 } }
+@media (max-width: 440px) { .pin { width: 76px } .label { max-width: 74px } }
+.wallpaper.image:has(+ .home:not([hidden]))::after { content: ""; position: absolute; inset: 0; background: radial-gradient(ellipse at center, #0004, transparent 65%) }
+.shortcut:not(.add) { user-select: none; touch-action: none }
+.dragging .shortcut { opacity: .55; cursor: grabbing }

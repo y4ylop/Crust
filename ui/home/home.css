@@ -1,0 +1,108 @@
+:host {
+  all: initial;
+  color-scheme: light dark;
+  display: block; position: fixed; inset: 0; z-index: 2147483647;
+  direction: ltr; font: 14px/1.4 system-ui, sans-serif;
+  --panel: light-dark(#fffefd, #252529);
+  --fg: light-dark(#25242a, #f8f7f6);
+  --muted: light-dark(#605f64, #bebec7);
+  --line: light-dark(#dedce0, #4b4b51);
+  --soft: light-dark(#f3f2f1, #36363b);
+  --accent: light-dark(#b33f1f, #ffa078);
+  color: var(--fg); accent-color: var(--accent);
+}
+*, *::before, *::after { box-sizing: border-box }
+[hidden] { display: none !important }
+button, select, input, textarea, a { font: inherit; color: inherit; margin: 0; min-width: 0 }
+button, select, summary, input[type=checkbox], input[type=color] { cursor: pointer }
+button, select, input, textarea {
+  background: var(--soft); border: 1px solid transparent; border-radius: 9px;
+  padding: 8px 12px; font-weight: 500;
+}
+button:hover { background: color-mix(in srgb, var(--accent) 14%, var(--soft)) }
+button:disabled { opacity: .45; cursor: default }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px }
+a { text-decoration: none }
+svg { width: 18px; height: 18px; stroke-width: 1.8; stroke: currentColor; fill: none; stroke-linecap: round; stroke-linejoin: round }
+#page, #surface { position: absolute; inset: 0; isolation: isolate; overflow: hidden }
+#page { background: var(--panel) }
+.corner, section, output {
+  position: absolute; background: var(--panel); color: var(--fg);
+  box-shadow: 0 7px 30px #14101520, 0 2px 5px #1410150a;
+  border: 1px solid #8882;
+}
+.corner {
+  right: clamp(12px, 2vw, 30px); display: flex; align-items: center; gap: 8px;
+  padding: 10px 16px; border-radius: 24px; font-size: 13px; font-weight: 550;
+}
+#bookmarks { top: 22px }
+#customize { bottom: 22px }
+#page.clean .corner:not(:hover,:focus-visible) { opacity: .28 }
+section {
+  right: 20px; bottom: 20px; border-radius: 20px; padding: 18px 20px;
+  width: min(360px, 100% - 40px); max-height: calc(100% - 40px); overflow: auto;
+  scrollbar-width: thin; overscroll-behavior: contain; font-size: 13px;
+}
+#library { bottom: auto; top: 20px; width: min(390px, 100% - 40px) }
+#editor, #folder { inset: 50% auto auto 50%; transform: translate(-50%, -50%); box-shadow: 0 0 0 100vmax #15131b45, 0 18px 60px #16151c33 }
+header, label, footer, .row, #colors, #slots, #typography, #folderForm, #order {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+}
+h2, h3 { margin: 0; font-weight: 630; letter-spacing: -.02em }
+h2 { font-size: 19px }
+h3 { margin: 14px 0 8px; font-size: 13px }
+header { margin-bottom: 12px }
+.close { padding: 0; width: 30px; height: 30px; font-size: 21px; line-height: 1; border-radius: 50% }
+label { min-height: 36px; font-weight: 510 }
+input[type=checkbox] {
+  appearance: none; width: 33px; flex: none; height: 20px; border-radius: 12px;
+  background: light-dark(#cac9cd, #565660); padding: 2px;
+}
+input[type=checkbox]::before { display: block; content: ''; width: 14px; height: 14px; background: white; border-radius: 50%; box-shadow: 0 1px 3px #16151c44 }
+input:checked { background: var(--accent) }
+input:checked::before { transform: translateX(13px) }
+hr { border: 0; height: 1px; background: var(--line); margin: 15px 0 8px }
+#slots, #typography, #order { margin: 7px 0 12px }
+#slots button, #typography select, #order button { flex: 1 }
+#slots button[aria-pressed=true] { background: var(--accent); color: var(--panel) }
+.presets { display: grid; grid-template-columns: repeat(4, 1fr); gap: 9px }
+.presets button { font-size: 11px; background: transparent; padding: 0; border: 0 }
+.presets span { display: grid; place-content: center; height: 46px; margin-bottom: 4px; border-radius: 9px; background: var(--soft) center/cover; font-size: 21px }
+[data-type=dunes] span { background: radial-gradient(circle at 25% 26%, #fff6cb 0 8%, transparent 9%), linear-gradient(165deg,#dbada9,#ffddb4 55%,#d77650 56% 73%,#894339 74%) }
+[data-type=tide] span { background: radial-gradient(circle at 25% 26%, #fff6cb 0 8%, transparent 9%), linear-gradient(165deg,#699daf,#c4e4de 55%,#50889a 56% 73%,#1b506a 74%) }
+[data-type=night] span { background: radial-gradient(circle at 25% 26%,#f6e2fd 0 8%,transparent 9%),linear-gradient(165deg,#1e2445,#756d9d 55%,#514969 56% 73%,#20203e 74%) }
+.presets [aria-pressed=true] span, #colors [aria-pressed=true] { outline: 2px solid var(--accent); outline-offset: 2px }
+#colors { gap: 4px; flex-wrap: wrap }
+#colors button, #picker { width: 32px; height: 32px; padding: 0; border-radius: 50%; border: 1px solid #8884 }
+#picker { overflow: hidden; border: 5px solid var(--soft); background: var(--panel) }
+#picker::-moz-color-swatch { border: 0; border-radius: 50% }
+#bar { margin: 5px 0 }
+details { border-top: 1px solid var(--line); margin-top: 10px; padding-top: 13px }
+summary { font-weight: 600 }
+p { color: var(--muted); overflow-wrap: anywhere }
+textarea, input:not([type]), input[type=search] { width: 100%; border-color: var(--line); font-weight: 400 }
+textarea { resize: vertical; min-height: 100px; font: 13px/1.55 monospace }
+#siteForm label:has(input:not([type])) { display: block; margin-bottom: 12px }
+#siteForm input:not([type]) { display: block; margin-top: 5px }
+select { max-width: 70%; padding: 6px 9px }
+footer { margin: 14px 0 0 }
+.primary { background: var(--accent); color: light-dark(white,#19191b); margin-left: auto }
+.primary:hover { background: var(--accent); filter: brightness(1.12) }
+#unpin { color: light-dark(#a83427,#ff9d94) }
+#results, #members { max-height: min(50vh, 410px); overflow-y: auto; scrollbar-width: thin; margin: 10px -4px; padding: 4px }
+.row { min-height: 53px; border-bottom: 1px solid var(--line) }
+.row a, .row small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.row a { flex: 1; font-weight: 560; padding: 6px 0 }
+.row small { color: var(--muted); font-size: 11px; font-weight: normal }
+.row button { font-size: 12px; padding: 6px 9px }
+output { bottom: 16px; left: 50%; transform: translateX(-50%); max-width: calc(100% - 20px); border-radius: 14px; padding: 10px 15px; font-size: 13px; pointer-events: none }
+@media(max-width: 390px) {
+  section, #library, #editor, #folder { width: calc(100% - 16px); padding: 14px }
+  section, #library { right: 8px }
+  .presets { gap: 5px }
+}
+@media(forced-colors: active) {
+  button, section { border: 1px solid ButtonText }
+  input[type=checkbox] { appearance: auto }
+  input[type=checkbox]::before { content: none }
+}

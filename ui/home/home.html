@@ -1,0 +1,84 @@
+<div id="page">
+  <div id="surface"></div>
+  <button id="bookmarks" class="corner" aria-expanded="false">
+    <svg viewBox="0 0 24 24"><path d="M6 21V5q0-2 2-2h8q2 0 2 2v16l-6-4z"/></svg>
+    Bookmarks
+  </button>
+  <button id="customize" class="corner" aria-expanded="false">
+    <svg viewBox="0 0 24 24"><path d="M3 6h4m4 0h10M3 12h10m4 0h4M3 18h6m4 0h8"/><circle cx="9" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="11" cy="18" r="2"/></svg>
+    Customize
+  </button>
+
+  <section id="settings" aria-label="Customize" hidden>
+    <header><h2>Customize</h2><button class="close" aria-label="Close">×</button></header>
+    <label>Follow system theme<input type="checkbox" id="auto"></label>
+    <div id="slots" hidden>
+      <button data-slot="day">Day</button><button data-slot="night">Night</button>
+    </div>
+    <h3>Wallpaper</h3>
+    <div class="presets">
+      <button data-type="dunes"><span></span>Dunes</button>
+      <button data-type="tide"><span></span>Tide</button>
+      <button data-type="night"><span></span>Dusk</button>
+      <button data-type="image"><span>+</span>My image</button>
+      <input type="file" id="upload" accept="image/jpeg,image/png,image/webp" hidden>
+    </div>
+    <h3>Solid color</h3>
+    <div id="colors"><input type="color" id="picker" aria-label="Custom solid color" title="Choose a color"></div>
+    <hr>
+    <label>Match accents to background<input id="match" type="checkbox"></label>
+    <label>Glass tiles<input id="glass" type="checkbox"></label>
+    <label>Clean mode<input id="clean" type="checkbox"></label>
+    <label>Show clock<input id="clock" type="checkbox"></label>
+    <div id="typography" hidden>
+      <select id="font" aria-label="Clock typeface">
+        <option value="system">Sans serif</option><option value="serif">Serif</option><option value="mono">Monospace</option>
+      </select>
+      <select id="format" aria-label="Time format">
+        <option value="local">System time</option><option value="12">12 hour</option><option value="24">24 hour</option>
+      </select>
+    </div>
+    <label>Bookmarks bar<select id="bar">
+      <option value="never">Hidden</option><option value="newtab">New tab only</option><option value="always">Always</option>
+    </select></label>
+    <details>
+      <summary>Custom CSS</summary>
+      <p>Style the home screen with .brand, .pins, .tile, .clock or .wallpaper. Local styles only.</p>
+      <textarea id="css" aria-label="Home CSS" placeholder=".brand { display: none; }" maxlength="16000" spellcheck="false"></textarea>
+      <footer><button id="reset">Clear CSS</button><button id="apply" class="primary">Apply</button></footer>
+    </details>
+  </section>
+
+  <section id="library" aria-label="Bookmarks" hidden>
+    <header><h2>Bookmarks</h2><button class="close" aria-label="Close">×</button></header>
+    <input id="search" type="search" aria-label="Search bookmarks" placeholder="Search bookmarks">
+    <div id="results"></div>
+    <footer><button id="manage">Manage</button><button id="bookmark" class="primary">Add bookmark</button></footer>
+  </section>
+
+  <section id="editor" aria-labelledby="heading" hidden>
+    <header><h2 id="heading">Add site</h2><button class="close" aria-label="Close">×</button></header>
+    <form id="siteForm">
+      <label>Address<input id="url" placeholder="example.org" maxlength="4096" required></label>
+      <label>Name<input id="title" placeholder="Use site name" maxlength="100"></label>
+      <label id="also">Also bookmark this site<input type="checkbox" id="saveBookmark"></label>
+      <label id="location">Folder<select id="destination"></select></label>
+      <div id="order">
+        <button type="button" id="earlier">← Move left</button>
+        <button type="button" id="later">Move right →</button>
+      </div>
+      <footer><button type="button" id="unpin">Unpin</button><button type="submit" class="primary">Save</button></footer>
+    </form>
+  </section>
+
+  <section id="folder" aria-label="Pinned folder" hidden>
+    <header><h2>Folder</h2><button class="close" aria-label="Close">×</button></header>
+    <form id="folderForm">
+      <input id="folderName" maxlength="100" required aria-label="Folder name">
+      <button type="submit" class="primary">Rename</button>
+    </form>
+    <div id="members"></div>
+    <footer><button id="ungroup">Ungroup</button><button id="addInside">Add site</button></footer>
+  </section>
+  <output hidden role="status"></output>
+</div>
