@@ -1,0 +1,43 @@
+CRUST   /   0.1.0 preview   /   Windows 11 x64
+
+GET STARTED
+
+1. Extract the ZIP. Keep Crust.exe somewhere convenient. Double-click it.
+2. Stay online for the first run. Setup downloads about 124 MB from Mozilla.
+   It unpacks Firefox ESR and installs full uBlock Origin and Bitwarden in
+   a separate Crust profile. No Rust toolchain or administrator access needed.
+3. In the browser press Ctrl+Shift+A, then choose Extensions. Confirm that
+   both extensions are enabled. Click each toolbar icon to check its popup.
+   Use a test account for initial testing. Crust never asks for your password.
+4. Press Ctrl+T for a clean tab. Press Ctrl+L to type a URL or search.
+   Open Crust.exe again for future sessions.
+
+This preview is unsigned. There is no verified Windows publisher. Keep
+Windows security checks on. If you prefer to build it yourself, use the
+source package. This build was cross-compiled and needs a Windows 11 test.
+
+Hold Shift as Crust starts to choose Work, Personal, a private window, or
+the last saved extension status. You can also run Crust.exe --choose.
+Firefox controls extension access in private windows. Check about:addons
+before relying on either extension in private mode.
+
+WHAT TO EXPECT
+
+Crust uses a Rust launcher, custom profile and compact Firefox interface.
+The actual browser window and some taskbar labels still say Firefox.
+The two extensions install automatically before normal browsing. Bitwarden
+may open its own welcome page. You can disable or remove either extension.
+Use Help > About Firefox to check the runtime for updates. Check extension
+updates from about:addons. Crust itself has no automatic updater.
+
+TECHNICAL DETAILS
+
+Crust stores its runtime and profiles in %LOCALAPPDATA%\CrustBrowser.
+It does not replace a system Firefox installation or register as default.
+To test a fresh profile, launch Crust.exe --profile trial.
+If setup fails, keep the exact error text. Do not send passwords, recovery
+codes, browser profile files or vault details when reporting a problem.
+
+To remove Crust, close the browser and remove the launcher and runtime.
+Keep the profiles folder if you want your bookmarks, history and local
+extension data. Deleting profiles permanently removes that local data.

@@ -1,0 +1,36 @@
+/* Only on the built-in home and new tab pages. No scripts or remote assets. */
+@-moz-document url("about:home"), url("about:newtab") {
+  html, body {
+    color-scheme: light dark;
+    margin: 0 !important;
+    background: light-dark(#faf9f7, #18181b) !important;
+    min-height: 100vh !important;
+  }
+  body.activity-stream > #root { display: none !important; }
+  body::before, body::after {
+    position: fixed;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+    user-select: none;
+  }
+  body::before {
+    top: 45%;
+    content: "Crust";
+    padding-inline-start: 60px;
+    font: 620 38px/50px system-ui, sans-serif;
+    letter-spacing: -1.8px;
+    color: light-dark(#28282b, #f4f3f0);
+    background: url("crust.svg") no-repeat left center / 49px;
+  }
+  body::after {
+    top: calc(45% + 60px);
+    content: "Ctrl + L     ·     Search or enter an address";
+    white-space: pre;
+    color: light-dark(#666366, #aaa7ac);
+    font: 400 13px/1.5 system-ui, sans-serif;
+  }
+  @media (max-width: 290px), (max-height: 205px) {
+    body::after { display: none; }
+  }
+}

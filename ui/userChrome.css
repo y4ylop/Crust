@@ -1,0 +1,33 @@
+/* Crust • only the main browser chrome. Keep identity, HTTPS, permissions,
+   updates, extension notices, private mode and the application menu intact. */
+@-moz-document url("chrome://browser/content/browser/browser.xhtml") {
+  :root:not([uidensity="touch"]) {
+    --tab-min-height: 30px !important;
+    --tab-block-margin: 3px !important;
+    --tab-border-radius: 8px !important;
+    --toolbarbutton-inner-padding: 6px !important;
+    --toolbarbutton-border-radius: 7px !important;
+    --urlbar-border-radius: 9px !important;
+  }
+  @media (forced-colors: none) {
+    :root:not([lwtheme]):not([privatebrowsingmode]) {
+      --toolbar-bgcolor: light-dark(#faf9f7, #232326) !important;
+      --toolbar-color: light-dark(#262529, #f3f2f1) !important;
+      --lwt-accent-color: light-dark(#eeedea, #19191c) !important;
+      --lwt-text-color: light-dark(#353338, #eae9e7) !important;
+      --toolbar-field-background-color: light-dark(#eeedea, #18181b) !important;
+      --toolbar-field-color: light-dark(#17171a, #eeeeef) !important;
+      --toolbox-border-bottom-color: light-dark(#e7e5e1, #353537) !important;
+    }
+    .tab-background[selected] {
+      box-shadow: inset 0 -2px light-dark(#cb5836, #f79668) !important;
+    }
+    #urlbar[focused] > #urlbar-background {
+      outline: 2px solid light-dark(#c8512f, #fa9e77) !important;
+      outline-offset: -1px !important;
+    }
+  }
+  #nav-bar { padding-inline: 4px !important; }
+  #urlbar-container { margin-inline: 5px !important; }
+  #TabsToolbar .titlebar-spacer[type="pre-tabs"] { width: 8px !important; }
+}

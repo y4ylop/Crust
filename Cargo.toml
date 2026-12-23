@@ -1,0 +1,28 @@
+[package]
+name = "crust"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.93"
+description = "An independent Rust desktop launcher and compact browser profile for Firefox ESR."
+license = "MIT"
+
+[dependencies]
+sha2 = "0.10.9"
+serde_json = "1"
+tempfile = "3"
+anyhow = "1"
+
+[target.'cfg(windows)'.dependencies]
+sevenz-rust2 = { version = "0.30", default-features = false, features = ["util"] }
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_System_LibraryLoader", "Win32_UI_WindowsAndMessaging", "Win32_UI_Controls", "Win32_UI_Input_KeyboardAndMouse", "Win32_System_SystemInformation"] }
+
+[dev-dependencies]
+sevenz-rust2 = { version = "0.30", default-features = false, features = ["util"] }
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = true
+
+[build-dependencies]
+embed-resource = "3"

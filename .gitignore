@@ -1,0 +1,12 @@
+/target/
+/dist/
+/runtime/
+/profiles/
+*.tmp
+*.log
+.env
+.env.*
+/.idea/
+/.vscode/
+.DS_Store
+Thumbs.db

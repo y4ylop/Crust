@@ -1,0 +1,34 @@
+CRUST   /   0.1.0 preview   /   Linux x86-64
+
+Extract the archive in your file manager. Open a terminal in the extracted
+folder and run
+
+    ./crust
+
+On first start, stay online while Crust downloads about 119 MB from Mozilla.
+It unpacks a separate copy of Firefox ESR and installs full uBlock Origin
+and Bitwarden. The browser window retains Firefox branding. No root access
+is required. This Linux build was tested on Debian in headless mode.
+Fedora Workstation is the intended next desktop test.
+
+Requires glibc 2.39 or newer, curl, GNU tar, xz and the desktop libraries
+for Firefox, including GTK 3, glibc, libX11, libXt and libdbus.
+Use a standard desktop session. Do not run Crust with sudo.
+
+Press Ctrl+Shift+A and select Extensions to confirm both add-ons are
+enabled. Try both toolbar popups before signing into any account. Use a
+test account for initial testing. Press Ctrl+L to navigate and Ctrl+T for
+a clean new tab. Bitwarden may open a welcome page of its own.
+
+    ./crust --profile work
+    ./crust --check
+    ./crust --addons
+    ./crust --private
+
+Use about:addons to check private window access separately. Use Help >
+About Firefox for runtime updates. The Rust launcher has no auto-updater.
+
+Crust stores the runtime and profiles in $XDG_DATA_HOME/crust-browser
+or ~/.local/share/crust-browser by default. To uninstall, close Crust
+and remove its launcher and runtime. Keep profiles if you want to retain
+local settings, bookmarks, history and extension data.
