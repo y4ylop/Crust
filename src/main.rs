@@ -3,12 +3,14 @@
 #[cfg(not(all(target_arch = "x86_64", any(windows, target_os = "linux"))))]
 compile_error!("Crust currently packages Firefox for x86-64 Windows and Linux only.");
 
+mod bundle;
 mod home;
 mod install;
 mod profile;
 #[cfg(test)]
 mod smoke;
 mod ui;
+use crate::bundle::Bundle;
 use anyhow::{Context, Result, bail, ensure};
 use std::{
     env, fs,
@@ -16,14 +18,15 @@ use std::{
     process::{Command, ExitCode},
 };
 
-const HELP: &str = "Crust 0.2.0
+const HELP: &str = "Crust 0.3.0
 
 crust [--profile NAME] [--private | --addons | --check | --setup-only] [https://example.org]
 
 Use a separate profile for work or personal browsing. The default is personal.
 Use --addons to manage extensions or --check to read the last saved status.
 Use --setup-only to download and prepare the browser without launching it.
-On Windows, hold Shift when you launch Crust to choose a profile.";
+Use --choose to open the profile picker. On Windows you can also hold Shift.
+First install only: --extensions both|ublock|bitwarden|none";
 
 #[derive(Debug, Default, PartialEq)]
 enum Mode {
@@ -41,6 +44,7 @@ struct Options {
     profile: String,
     mode: Mode,
     url: Option<String>,
+    bundle: Option<Bundle>,
 }
 
 fn profile_name(raw: &str) -> Result<String> {
@@ -62,13 +66,48 @@ fn profile_name(raw: &str) -> Result<String> {
     Ok(name)
 }
 
+fn web_address(s: &str) -> bool {
+    let Some((scheme, rest)) = s.split_once("://") else {
+        return false;
+    };
+    let host = rest.split(['/', '?', '#']).next().unwrap_or("");
+    (scheme.eq_ignore_ascii_case("http") || scheme.eq_ignore_ascii_case("https"))
+        && !host.is_empty()
+        && !host.contains('@')
+        && !s
+            .chars()
+            .any(|c| c.is_control() || c.is_whitespace() || matches!(c, '"' | '\\'))
+}
+
 fn parse(args: Vec<String>) -> Result<Options> {
+    // Desktop handlers accept one web URL. Never interpret its contents as
+    // launcher switches. A menu launch expands %u to zero arguments.
+    if args.first().is_some_and(|s| s == "--open-url") {
+        ensure!(
+            args.len() == 1 || (args.len() == 2 && web_address(&args[1])),
+            "Expected one HTTP or HTTPS address."
+        );
+        return Ok(Options {
+            profile: "personal".into(),
+            mode: Mode::Browse,
+            url: args.get(1).cloned(),
+            bundle: None,
+        });
+    }
     let mut it = args.into_iter();
     let mut mode = Mode::Browse;
     let mut profile = None;
     let mut url = None;
+    let mut bundle = None;
     while let Some(s) = it.next() {
         let next_mode = match s.as_str() {
+            "--extensions" => {
+                ensure!(bundle.is_none(), "Choose the extensions only once.");
+                bundle = Some(Bundle::parse(
+                    &it.next().context("Missing extension choice")?,
+                )?);
+                continue;
+            }
             "--profile" => {
                 ensure!(profile.is_none(), "Supply a single profile.");
                 profile = Some(profile_name(&it.next().context("Missing profile name")?)?);
@@ -79,11 +118,8 @@ fn parse(args: Vec<String>) -> Result<Options> {
             "--check" => Mode::Check,
             "--setup-only" => Mode::Setup,
             "--help" | "-h" => Mode::Help,
-            _ if s.starts_with("http://") || s.starts_with("https://") => {
-                ensure!(
-                    url.is_none() && !s.contains(['\r', '\n', '\0']) && !s.ends_with("://"),
-                    "Supply one web URL."
-                );
+            _ if web_address(&s) => {
+                ensure!(url.is_none(), "Supply one web URL.");
                 url = Some(s);
                 continue;
             }
@@ -97,6 +133,7 @@ fn parse(args: Vec<String>) -> Result<Options> {
         "This mode takes no URL."
     );
     Ok(Options {
+        bundle,
         profile: profile.unwrap_or_else(|| "personal".into()),
         mode,
         url,
@@ -122,9 +159,8 @@ fn data_dir() -> Result<PathBuf> {
 }
 
 fn run(args: Vec<String>) -> Result<ExitCode> {
-    #[cfg(windows)]
     let args = if args == ["--choose"] || (args.is_empty() && ui::shift_down()) {
-        let Some(reply) = ui::choose()? else {
+        let Some(reply) = ui::choose(&profile::names(&data_dir()?.join("profiles"))?)? else {
             return Ok(ExitCode::SUCCESS);
         };
         reply
@@ -172,26 +208,42 @@ fn run(args: Vec<String>) -> Result<ExitCode> {
             .open(root.join(".setup.lock"))?;
         lock.try_lock()
             .context("Crust setup is already running. Wait for it to finish, then try again.")?;
-        if !runtime.exists() && !ui::setup(&root)? {
-            return Ok(ExitCode::SUCCESS);
+        if !runtime.exists() {
+            let selection = match opt.bundle {
+                Some(choice) => choice,
+                None if opt.mode == Mode::Setup => Bundle::Both,
+                None => {
+                    let Some(choice) = ui::welcome()? else {
+                        return Ok(ExitCode::SUCCESS);
+                    };
+                    choice
+                }
+            };
+            if !ui::setup(&root, selection)? {
+                return Ok(ExitCode::SUCCESS);
+            }
         }
+        let selection = Bundle::read(&runtime)?;
+        ensure!(
+            opt.bundle.is_none_or(|value| value == selection),
+            "Crust is already installed. Use --addons to manage extensions for this profile."
+        );
         ensure!(
             exe.is_file() && runtime.join("application.ini").is_file(),
             "The Crust runtime is incomplete. Close Crust, rename the runtime folder to runtime-old, then reopen Crust. Keep profiles in place."
         );
-        profile::create(&path)?;
+        profile::create(&path, selection)?;
         home::install(&runtime, &path)?;
     }
     if opt.mode == Mode::Setup {
-        ui::show(
-            "Setup finished. Launch Crust to initialize the extensions.",
-            false,
-        );
+        ui::show("Setup finished. Launch Crust to open the profile.", false);
         return Ok(ExitCode::SUCCESS);
     }
 
     let mut cmd = Command::new(&exe);
     cmd.current_dir(&runtime).arg("--profile").arg(&path);
+    #[cfg(target_os = "linux")]
+    cmd.args(["--class", "Crust", "--name", "crust"]);
     match opt.mode {
         Mode::Private => {
             cmd.arg("--private-window");
@@ -202,6 +254,9 @@ fn run(args: Vec<String>) -> Result<ExitCode> {
         _ => {}
     }
     if let Some(url) = opt.url {
+        if opt.mode == Mode::Browse {
+            cmd.arg("--new-tab");
+        }
         cmd.arg(url);
     }
     let status = cmd
@@ -248,6 +303,52 @@ mod tests {
         }
         assert_eq!(profile_name("Work_2").unwrap(), "work_2");
     }
+    #[test]
+    fn desktop_links_are_data_only() {
+        let run = |args: &[&str]| {
+            parse(
+                std::iter::once("--open-url".into())
+                    .chain(args.iter().map(|s| s.to_string()))
+                    .collect(),
+            )
+        };
+        assert_eq!(run(&[]).unwrap().url, None);
+        let link = "https://example.org/a%20b?q=test&ref=browser#section";
+        assert_eq!(run(&[link]).unwrap().url.as_deref(), Some(link));
+        for arg in [
+            "--private",
+            "about:config",
+            "https:///bad",
+            "https://host/ bad",
+            "https://test@site.test",
+            "http://host/\"test",
+            "file:///tmp/x",
+        ] {
+            assert!(run(&[arg]).is_err());
+        }
+        assert!(run(&[link, "--private"]).is_err());
+    }
+    #[test]
+    fn first_run_flags_are_validated() {
+        let options = parse(vec![
+            "--extensions".into(),
+            "none".into(),
+            "--setup-only".into(),
+        ])
+        .unwrap();
+        assert_eq!(options.bundle, Some(Bundle::None));
+        assert!(parse(vec!["--extensions".into(), "random".into()]).is_err());
+        assert!(
+            parse(vec![
+                "--extensions".into(),
+                "ublock".into(),
+                "--extensions".into(),
+                "none".into()
+            ])
+            .is_err()
+        );
+    }
+
     #[test]
     fn passes_only_web_links() {
         for s in [

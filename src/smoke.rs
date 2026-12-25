@@ -14,9 +14,9 @@ fn fresh_profile_renders_and_has_both_extensions() -> Result<()> {
     let temp = tempfile::Builder::new().prefix("Crust test ").tempdir()?;
     let data = temp.path();
     let progress = crate::ui::Progress::default();
-    crate::install::install(data, &progress)?;
+    crate::install::install(data, &progress, crate::bundle::Bundle::Both)?;
     let profile = data.join("test-profile");
-    crate::profile::create(&profile)?;
+    crate::profile::create(&profile, crate::bundle::Bundle::Both)?;
     crate::home::install(&data.join("runtime"), &profile)?;
     let html = data.join("sample.html");
     fs::write(

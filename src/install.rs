@@ -1,5 +1,6 @@
 //! The initial Firefox runtime and both extensions come directly from Mozilla.
-//! Verify all three pinned artifacts before publishing a runnable directory.
+//! Verify the selected artifacts before publishing a runnable directory.
+use crate::bundle::Bundle;
 use crate::ui::Progress;
 use anyhow::{Context, Result, ensure};
 use sha2::{Digest, Sha256};
@@ -178,7 +179,7 @@ fn extract_linux(source: &Path, destination: &Path) -> Result<PathBuf> {
     Ok(destination.join("firefox"))
 }
 
-pub fn install(root: &Path, progress: &Progress) -> Result<()> {
+pub fn install(root: &Path, progress: &Progress, selection: Bundle) -> Result<()> {
     #[cfg(windows)]
     let (engine, unpack) = (WIN, extract_windows);
     #[cfg(target_os = "linux")]
@@ -196,7 +197,15 @@ pub fn install(root: &Path, progress: &Progress) -> Result<()> {
     );
     let extensions = core.join("distribution/extensions");
     fs::create_dir_all(&extensions)?;
-    for (addon, (from, to)) in ADDONS.iter().zip([(70, 75), (75, 99)]) {
+    selection.write(&core)?;
+    for ((addon, chosen), (from, to)) in ADDONS
+        .iter()
+        .zip([selection.ublock(), selection.bitwarden()])
+        .zip([(70, 75), (75, 99)])
+    {
+        if !chosen {
+            continue;
+        }
         let path = extensions.join(format!("{}.xpi", addon.id));
         download(&addon.package, &path, progress, from, to)?;
     }

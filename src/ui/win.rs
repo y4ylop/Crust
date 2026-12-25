@@ -1,4 +1,5 @@
 //! Native Windows dialogs. No webview, HTTP server or background service.
+use crate::bundle::Bundle;
 use anyhow::{Result, ensure};
 use std::{
     ffi::OsString,
@@ -77,41 +78,70 @@ pub fn shift_down() -> bool {
     unsafe { GetAsyncKeyState(VK_SHIFT as i32) < 0 }
 }
 
-pub fn choose() -> Result<Option<Vec<String>>> {
+fn pick(title: &str, subtitle: &str, labels: &[String]) -> Result<Option<usize>> {
+    let title = wide(title);
+    let subtitle = wide(subtitle);
+    let labels: Vec<_> = labels.iter().map(|label| wide(label)).collect();
+    let buttons: Vec<_> = labels
+        .iter()
+        .enumerate()
+        .map(|(i, label)| TASKDIALOG_BUTTON {
+            nButtonID: 101 + i as i32,
+            pszButtonText: label.as_ptr(),
+        })
+        .collect();
     let mut cfg = config();
-    let buttons = [
-        TASKDIALOG_BUTTON {
-            nButtonID: 101,
-            pszButtonText: w!("Personal\nOpen your usual profile"),
-        },
-        TASKDIALOG_BUTTON {
-            nButtonID: 102,
-            pszButtonText: w!("Work\nSeparate logins, history and bookmarks"),
-        },
-        TASKDIALOG_BUTTON {
-            nButtonID: 103,
-            pszButtonText: w!("Private window\nExtensions need separate private access"),
-        },
-        TASKDIALOG_BUTTON {
-            nButtonID: 104,
-            pszButtonText: w!("Check extensions\nRead the last saved status for Personal"),
-        },
-    ];
-    cfg.pszMainInstruction = w!("Open Crust");
+    cfg.pszMainInstruction = title.as_ptr();
+    cfg.pszContent = subtitle.as_ptr();
     cfg.dwFlags |= TDF_USE_COMMAND_LINKS;
     cfg.pButtons = buttons.as_ptr();
     cfg.cButtons = buttons.len() as u32;
     let mut reply = 0;
-    // SAFETY: The buttons and config outlive this modal dialog.
+    // SAFETY: The wide strings and buttons live through the modal call.
     let status = unsafe { TaskDialogIndirect(&cfg, &mut reply, null_mut(), null_mut()) };
-    ensure!(status >= 0, "Could not open the profile chooser ({status})");
-    Ok(match reply {
-        101 => Some(vec![]),
-        102 => Some(vec!["--profile".into(), "work".into()]),
-        103 => Some(vec!["--private".into()]),
-        104 => Some(vec!["--check".into()]),
-        _ => None,
-    })
+    ensure!(status >= 0, "Cannot display Crust choices ({status})");
+    let index = (reply - 101) as usize;
+    Ok((index < labels.len()).then_some(index))
+}
+
+pub fn welcome() -> Result<Option<Bundle>> {
+    let choices = [
+        Bundle::Both,
+        Bundle::Ublock,
+        Bundle::Bitwarden,
+        Bundle::None,
+    ];
+    let selected = pick(
+        "Welcome to Crust",
+        "Choose extensions for this installation. You can change them later in Add-ons. First launch downloads Firefox ESR from Mozilla.",
+        &[
+            "uBlock Origin and Bitwarden\nRecommended".into(),
+            "uBlock Origin only".into(),
+            "Bitwarden only".into(),
+            "No extensions".into(),
+        ],
+    )?;
+    Ok(selected.map(|i| choices[i]))
+}
+
+pub fn choose(names: &[String]) -> Result<Option<Vec<String>>> {
+    let mut labels = names.to_vec();
+    labels.push("Private window".into());
+    labels.push("Check extensions".into());
+    let selected = pick(
+        "Open Crust",
+        "Choose a profile. Private windows and extension checks use Personal.",
+        &labels,
+    )?;
+    Ok(selected.map(|i| {
+        if i < names.len() {
+            vec!["--profile".into(), names[i].clone()]
+        } else if i == names.len() {
+            vec!["--private".into()]
+        } else {
+            vec!["--check".into()]
+        }
+    }))
 }
 
 #[derive(Default)]
@@ -157,18 +187,19 @@ unsafe extern "system" fn on_timer(hwnd: HWND, msg: u32, _: usize, _: isize, dat
     0
 }
 
-pub fn setup(root: &Path) -> Result<bool> {
+pub fn setup(root: &Path, selection: Bundle) -> Result<bool> {
     let progress = Progress::default();
     thread::scope(|scope| {
         let worker = scope.spawn(|| {
-            let result = std::panic::catch_unwind(|| crate::install::install(root, &progress));
+            let result =
+                std::panic::catch_unwind(|| crate::install::install(root, &progress, selection));
             progress.done.store(true, Ordering::Release);
             result.unwrap_or_else(|_| Err(anyhow::anyhow!("Setup stopped unexpectedly")))
         });
         let mut cfg = config();
         cfg.pszMainInstruction = w!("Setting up Crust");
         cfg.pszContent = w!("Connecting to Mozilla …");
-        cfg.pszFooter = w!("Firefox ESR  ·  uBlock Origin  ·  Bitwarden");
+        cfg.pszFooter = w!("Downloads are verified before installation.");
         cfg.dwFlags |= TDF_CALLBACK_TIMER | TDF_SHOW_PROGRESS_BAR;
         cfg.pfCallback = Some(on_timer);
         cfg.lpCallbackData = &progress as *const Progress as isize;

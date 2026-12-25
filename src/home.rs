@@ -67,7 +67,7 @@ mod tests {
         let temp = tempfile::tempdir()?;
         let runtime = temp.path().join("runtime");
         let profile = temp.path().join("profile");
-        crate::profile::create(&profile)?;
+        crate::profile::create(&profile, crate::bundle::Bundle::Both)?;
         let chrome = profile.join("chrome/userChrome.css");
         let loader = runtime.join("defaults/pref/crust.js");
         let assets = runtime.join("crust-home/Assets.sys.mjs");
