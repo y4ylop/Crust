@@ -1,82 +1,91 @@
-# Installing Crust
+# Installing Crust 0.3.0
 
-Choose [Windows 11](#windows-11) or [Fedora Workstation](#fedora-workstation). Both packages target 64-bit Intel and AMD machines. For a local build, see [Building Crust](docs/development.md).
+Choose [Fedora Workstation](#fedora-workstation) or [Windows 11](#windows-11). All four downloads target 64-bit Intel and AMD machines. The [prerelease](https://github.com/y4ylop/Crust/releases/tag/v0.3.0) includes unsigned packages and [SHA-256 checksums](packages/0.3.0/SHA256SUMS). Compare the hash for your file before installing. A checksum can detect file changes. It does not verify the publisher.
 
-Crust needs an internet connection the first time you open it. It downloads Firefox ESR and both extensions from Mozilla, verifies the files and creates a profile named `personal`. Keep opening the Crust launcher for subsequent sessions.
+## Upgrading from 0.1 or 0.2
 
-## Upgrading from 0.1.0
+Close all Crust windows. Install the RPM or Windows setup, or extract the standalone archive in a fresh folder. Launch the new copy as the same user with the same profile name. Keep the existing data directory. You can back it up with Crust closed before upgrading.
 
-Close every Crust window. Extract the new package into a fresh directory and launch the new executable. Use the same profile name as before. Do not delete your data directory or reinstall Firefox.
-
-Open a regular tab with **Ctrl+T**. Look for **Add site** in the center, **Bookmarks** at the top right and **Customize** at the bottom right. See the [home screen guide](docs/home.md) for pins, folders, backgrounds and CSS.
-
-The launcher updates its own files in the private runtime. It replaces the original 0.1.0 browser stylesheet only when the file is unchanged. If you edited that stylesheet, merge the [new tab and address bar rules](ui/userChrome.css) by hand to enable accent matching on the frame. The home screen still works with your existing theme.
-
-## Windows 11
-
-1. Download the [Windows ZIP](packages/0.2.0/Crust-0.2.0-Windows-x64.zip?raw=1). If GitHub shows a file page, select **Download raw file**.
-2. In File Explorer, right-click the ZIP and choose **Extract All**. Keep the extracted folder somewhere convenient.
-3. Open the `Crust-Windows` folder and double-click `Crust.exe`. Setup uses Windows' built-in `curl.exe` to download roughly 124 MB. The browser opens when setup finishes.
-4. [Check the extensions](#check-the-extensions) before signing in.
-
-This preview has no Windows code signature. Keep Windows security protections enabled. If Windows blocks the executable, you can [build it from source](docs/development.md#windows) instead.
-
-To check the ZIP before extracting it, open PowerShell in the download folder and compare the resulting hash with [SHA256SUMS](packages/0.2.0/SHA256SUMS).
-
-```powershell
-Get-FileHash .\Crust-0.2.0-Windows-x64.zip -Algorithm SHA256
-```
+The launcher refreshes its Home files and keeps existing profiles, extensions and settings. It replaces the original 0.1.0 browser stylesheet only if the file is unchanged. If you edited that stylesheet, merge the [tab and address bar rules](ui/userChrome.css) to enable accent matching on the frame. Existing profiles go straight to Home. Open **Ctrl+T → Customize → Crust settings & backups**.
 
 ## Fedora Workstation
 
-The packaged launcher needs glibc 2.39 or newer, `curl`, GNU tar, `xz` and Firefox's desktop libraries, including GTK 3, libX11, libXt and D-Bus. Run Crust as your regular user.
+Download the [Fedora RPM](https://github.com/y4ylop/Crust/releases/download/v0.3.0/crust-browser-0.3.0-1.x86_64.rpm). Open a terminal in the download folder.
 
-1. Download the [Linux tarball](packages/0.2.0/Crust-0.2.0-Linux-x86_64.tar.gz?raw=1). If GitHub shows a file page, select **Download raw file**.
-2. Open a terminal in the download folder. Compare the hash with [SHA256SUMS](packages/0.2.0/SHA256SUMS).
+```sh
+sha256sum crust-browser-0.3.0-1.x86_64.rpm
+sudo dnf install ./crust-browser-0.3.0-1.x86_64.rpm
+```
 
-   ```sh
-   sha256sum Crust-0.2.0-Linux-x86_64.tar.gz
-   ```
+Start **Crust** from the applications menu or run `crust` as your regular user. Use `crust --choose` to pick or create a profile. The RPM registers Crust as a handler for HTTP and HTTPS. To use it for links from other apps, select Crust under your desktop's **Default Applications → Web**. Desktop links open in the personal profile.
 
-3. Extract the archive and start Crust. Setup downloads roughly 119 MB.
+### Without an RPM
 
-   ```sh
-   tar -xzf Crust-0.2.0-Linux-x86_64.tar.gz
-   cd Crust-Linux
-   ./crust
-   ```
+Download the [Linux tarball](https://github.com/y4ylop/Crust/releases/download/v0.3.0/Crust-0.3.0-Linux-x86_64.tar.gz). The launcher needs glibc 2.39 or newer, curl, GNU tar, xz and Firefox's desktop libraries including GTK 3, libX11, libXt and D-Bus. Install Zenity for graphical setup and the profile chooser.
 
-If your system has an older glibc, [build the launcher locally](docs/development.md#linux) instead of replacing system libraries.
+```sh
+sha256sum Crust-0.3.0-Linux-x86_64.tar.gz
+tar -xzf Crust-0.3.0-Linux-x86_64.tar.gz
+cd Crust-Linux
+./crust
+```
+
+For a user-only applications menu entry, run `./install-user.sh` in that folder. It copies the launcher to your data directory and registers the icon and web link handler. Avoid mixing this installation with the RPM. The user entry takes priority. If you need an older glibc, [build locally](docs/development.md#linux).
+
+## Windows 11
+
+Download [Windows setup](https://github.com/y4ylop/Crust/releases/download/v0.3.0/Crust-0.3.0-Windows-x64-Setup.exe). Check the hash in PowerShell from the download folder.
+
+```powershell
+Get-FileHash .\Crust-0.3.0-Windows-x64-Setup.exe -Algorithm SHA256
+```
+
+Run the installer. It installs under `%LOCALAPPDATA%\Programs\Crust` for your account and creates Start menu shortcuts. The desktop shortcut is optional. To open web links with Crust, choose **Settings → Apps → Default apps → Crust** and assign HTTP and HTTPS. The installer leaves your existing default in place until you change it.
+
+For standalone use, download the [Windows ZIP](https://github.com/y4ylop/Crust/releases/download/v0.3.0/Crust-0.3.0-Windows-x64.zip), check its hash, use **Extract All** and launch `Crust.exe`. This skips desktop registration. Both builds use Windows' built-in `curl.exe`. They are unsigned. Keep Windows protections enabled. You can also [build from source](docs/development.md#windows).
+
+## First launch
+
+1. Choose uBlock Origin, Bitwarden, both or neither. Setup downloads Firefox ESR and your selection from Mozilla. With both selected, allow about 119 MB on Linux or 124 MB on Windows. Unattended setup and Linux without Zenity default to both. To choose explicitly before setup, run e.g. `crust --extensions ublock`.
+2. Press **Ctrl+T → Get started → Import browser data**. Choose what to import. Available sources depend on Firefox and the profiles it finds. For Brave or Firefox bookmarks, you can also export HTML from your old browser and use **Bookmarks → Manage → Import and Backup → Import Bookmarks from HTML**. Keep the old profile until you have checked the result.
+3. Use **Customize → Crust settings & backups** to turn on session restore, vertical tabs or HTTPS-Only Mode. The [Home guide](docs/home.md) covers pins, tab groups, themes and backup files.
+
+The initial extension choice applies to new profiles sharing this runtime. With Bitwarden selected, Firefox's password prompts and login autofill start off. Otherwise both start on. Manage later changes in the profile's add-ons and password settings.
 
 ## Check the extensions
 
-Press **Ctrl+Shift+A**, choose **Extensions** and confirm that **uBlock Origin** and **Bitwarden Password Manager** are enabled. Open each toolbar button to check its popup. Bitwarden may open a welcome tab. Sign in through Bitwarden when you're ready. Crust never needs your master password.
+Press **Ctrl+Shift+A**, select **Extensions** and check the add-ons you chose. Check private window access separately. Open each toolbar button to test its popup. Bitwarden may open a welcome tab. Sign in through Bitwarden when ready. Crust never needs your master password.
 
-If you use private windows, open each extension's details and check its private browsing permission. You can disable or remove either extension in this same menu.
-
-To check a profile from the command line, close its browser window first. From the extracted folder, run `.\Crust.exe --check` in PowerShell or `./crust --check` on Linux. Add `--profile work` to check a different profile. The command reads the last status Firefox saved. It does not test ad blocking or vault autofill.
+Close the browser and run `crust --check`, `./crust --check` or `.\Crust.exe --check` depending on your installation. Add `--profile work` for another profile. This reads Firefox's last saved extension status. Test ad blocking and vault autofill separately.
 
 ## Files and updates
 
-| System | Crust data directory |
+| System | Data directory |
 | --- | --- |
 | Windows | `%LOCALAPPDATA%\CrustBrowser` |
 | Linux | `$XDG_DATA_HOME/crust-browser`, normally `~/.local/share/crust-browser` |
 
-The `runtime` subfolder holds Firefox. Each folder under `profiles` holds a separate browser profile, including bookmarks, history and extension data.
+The `runtime` folder holds Firefox. Each directory under `profiles` holds one profile, including history, bookmarks and extension data. **Back up Home** saves only your Home layout and appearance.
 
-Check **Help → About Firefox** for browser updates and `about:addons` for extension updates. The launcher has no auto-updater. To update Crust, close the browser and replace the launcher with the newer build. Existing profiles keep their bookmarks, preferences and manual stylesheet edits.
+Check **Help → About Firefox** for browser updates and `about:addons` for extension updates. For Crust launcher updates use **Crust settings → Crust releases** and install the next build manually.
 
 ## Troubleshooting
 
 | Symptom | What to try |
 | --- | --- |
-| Setup reports a download or verification error | Check your connection and retry. If verification keeps failing, compare the pinned version in [the installer](src/install.rs) with the latest Crust build. Keep the integrity checks enabled. |
-| The launcher reports an incomplete runtime | Close Crust. In the data directory, rename `runtime` to `runtime-old` and run Crust again. Leave `profiles` in place. |
-| An extension is missing | Confirm that you launched Crust and selected the intended profile. Check `about:addons`. Try `--profile trial` to compare a fresh profile without touching your existing data. |
-| The new tab page is missing | Confirm you started the 0.2.0 launcher. Check that Firefox Home is selected under Settings → Home for both new tabs and new windows. Close Crust and see [how to reset the home layout](docs/home.md#saved-data) if the settings file is damaged. |
-| The toolbar looks wrong after a Firefox update | Close Crust and temporarily rename `userChrome.css` in the affected profile's `chrome` folder. Rename `userContent.css` if the new tab page is affected. |
+| Setup reports a download or verification error | Check your connection and retry. If verification keeps failing, check for a newer Crust build. Keep the integrity checks on. |
+| Incomplete runtime | Close Crust, rename `runtime` to `runtime-old` in the data directory and reopen Crust. Leave `profiles` in place. |
+| Missing extension | Confirm the profile and check `about:addons`. Use `--profile trial` to compare a fresh profile. |
+| Missing Home controls | Launch the 0.3.0 executable. Select Firefox Home for both windows and new tabs in Firefox settings. See [Home recovery](docs/home.md#saved-data) if the layout is damaged. |
+| Toolbar looks wrong after a Firefox update | Close Crust and temporarily rename `userChrome.css` in the profile's `chrome` folder. Try `userContent.css` if the new tab page is affected. |
 
 ## Uninstall
 
-Close all Crust windows. Remove the extracted launcher folder and the `runtime` subfolder from the data directory. Keep `profiles` if you might return. Deleting it permanently removes local bookmarks, history and extension data.
+Choose another browser for web links first if needed, then close Crust.
+
+- **Fedora RPM** — run `sudo dnf remove crust-browser`.
+- **Linux per-user menu entry** — run `./install-user.sh --uninstall` from the extracted folder.
+- **Windows setup** — remove Crust under **Settings → Apps → Installed apps**.
+- **Standalone** — remove the extracted folder.
+
+These steps leave your runtime and profiles in the data directory. To reclaim the runtime space, remove the `runtime` folder with Crust closed. Deleting `profiles` permanently removes local bookmarks, history and extension data.

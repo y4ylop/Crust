@@ -10,3 +10,9 @@
 *.cfg text eol=lf
 *.mjs text eol=lf
 *.html text eol=lf
+*.sh text eol=lf
+*.desktop text eol=lf
+*.spec text eol=lf
+*.exe binary
+*.rpm binary
+*.png binary

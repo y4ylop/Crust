@@ -1,56 +1,29 @@
-CRUST   /   0.2.0 preview   /   Windows 11 x64
+CRUST   /   0.3.0 preview   /   Windows 11 x64
 
-GET STARTED
+After setup, open Crust from Start. If you downloaded the standalone
+ZIP, extract it and launch Crust.exe. For an upgrade, close Crust first
+and use the same profile name. The installer registers Crust under
+Settings > Apps > Default apps. You decide which app opens web links.
 
-1. Extract the ZIP. Keep Crust.exe somewhere convenient. Double-click it.
-2. Stay online for the first run. Setup downloads about 124 MB from Mozilla.
-   It unpacks Firefox ESR and installs full uBlock Origin and Bitwarden in
-   a separate Crust profile. No Rust toolchain or administrator access needed.
-3. In the browser press Ctrl+Shift+A, then choose Extensions. Confirm that
-   both extensions are enabled. Click each toolbar icon to check its popup.
-   Use a test account for initial testing. Crust never asks for your password.
-4. Press Ctrl+T for a clean tab. Press Ctrl+L to type a URL or search.
-   Open Crust.exe again for future sessions.
+On first run, choose uBlock Origin, Bitwarden, both or neither. Crust
+downloads Firefox ESR and your selected extensions from Mozilla. Allow
+about 124 MB with both. Open Ctrl+Shift+A to check activation and private
+browsing access. Test each toolbar button before signing in.
 
-This preview is unsigned. There is no verified Windows publisher. Keep
-Windows security checks on. If you prefer to build it yourself, use the
-source package. This build was cross-compiled and needs a Windows 11 test.
+Press Ctrl+T and choose Get started or Customize > Crust settings &
+backups. Import browser data, enable vertical tabs or back up your home
+screen. Open HOME.md for details. A Home backup includes personal links
+and pictures. Keep a separate copy of your bookmarks.
 
-Hold Shift as Crust starts to choose Work, Personal, a private window, or
-the last saved extension status. You can also run Crust.exe --choose.
-Firefox controls extension access in private windows. Check about:addons
-before relying on either extension in private mode.
+Hold Shift at launch or open Crust profiles from Start to choose an
+existing profile, open a private window or check extension status. To
+create a named profile, run .\Crust.exe --profile trial in PowerShell
+from the program folder. The installer uses %LOCALAPPDATA%\Programs\Crust.
 
-WHAT TO EXPECT
+Check Help > About Firefox for runtime updates. Crust launcher updates
+are manual. Crust stores its runtime and profiles in %LOCALAPPDATA%\CrustBrowser.
+To uninstall, close Crust and remove it under Installed apps, or delete
+the standalone launcher folder. Keep profiles to retain your local data.
 
-Crust uses a Rust launcher, custom profile and compact Firefox interface.
-The actual browser window and some taskbar labels still say Firefox.
-The two extensions install automatically before normal browsing. Bitwarden
-may open its own welcome page. You can disable or remove either extension.
-Use Help > About Firefox to check the runtime for updates. Check extension
-updates from about:addons. Crust itself has no automatic updater.
-
-TECHNICAL DETAILS
-
-Crust stores its runtime and profiles in %LOCALAPPDATA%\CrustBrowser.
-It does not replace a system Firefox installation or register as default.
-To test a fresh profile, launch Crust.exe --profile trial.
-If setup fails, keep the exact error text. Do not send passwords, recovery
-codes, browser profile files or vault details when reporting a problem.
-
-To remove Crust, close the browser and remove the launcher and runtime.
-Keep the profiles folder if you want your bookmarks, history and local
-extension data. Deleting profiles permanently removes that local data.
-
-UPGRADING AND USING HOME
-
-Close Crust first. Extract this build into a fresh directory and use the
-new launcher. Keep your existing data directory and profile name.
-
-Press Ctrl+T and choose Add site. Drop a shortcut on another to group them.
-Drop it on an edge to reorder. Ctrl+D saves the current page. Bookmarks
-lets you pin a saved site or open the full library with Manage.
-
-Choose Customize for wallpapers, solid colors, day and night backgrounds,
-matching accents, glass tiles, clean mode, a clock and home CSS. Changes
-stay in the current profile. Open HOME.md for more details.
+This preview was cross-compiled and is unsigned. Keep Windows security
+protections enabled. Windows 11 desktop testing is pending.

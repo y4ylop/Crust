@@ -2,61 +2,59 @@
 
 # Crust
 
-Crust is a small Rust launcher for Firefox ESR. It gives you a compact toolbar, a customizable home screen and a separate browser profile with full [uBlock Origin](https://addons.mozilla.org/firefox/addon/ublock-origin/) and [Bitwarden](https://addons.mozilla.org/firefox/addon/bitwarden-password-manager/) installed.
-
-You can try it alongside your usual browser. Crust keeps its own copy of Firefox and leaves your existing profiles and default browser alone.
+Crust pairs a small Rust launcher with Firefox ESR. You get a compact toolbar, a home page you can build yourself and separate profiles for work and personal browsing. Full [uBlock Origin](https://addons.mozilla.org/firefox/addon/ublock-origin/) and [Bitwarden](https://addons.mozilla.org/firefox/addon/bitwarden-password-manager/) are selected by default.
 
 ![Crust Home with the Tide wallpaper, a clock and a folder of pinned sites](docs/home.png)
 
-## Install 0.2.0
+## Try 0.3.0
 
-| Platform | Download | First run |
+| Desktop | Installer | Standalone |
 | --- | --- | --- |
-| Windows 11 x64 | [Windows ZIP](packages/0.2.0/Crust-0.2.0-Windows-x64.zip?raw=1) | Extract the ZIP and open `Crust.exe`. |
-| Fedora Workstation x86-64 | [Linux tarball](packages/0.2.0/Crust-0.2.0-Linux-x86_64.tar.gz?raw=1) | Extract the archive and run `./crust` from the extracted folder. |
+| Fedora Workstation x86-64 | [RPM](https://github.com/y4ylop/Crust/releases/download/v0.3.0/crust-browser-0.3.0-1.x86_64.rpm) | [Linux tarball](https://github.com/y4ylop/Crust/releases/download/v0.3.0/Crust-0.3.0-Linux-x86_64.tar.gz) |
+| Windows 11 x64 | [Windows setup](https://github.com/y4ylop/Crust/releases/download/v0.3.0/Crust-0.3.0-Windows-x64-Setup.exe) | [Windows ZIP](https://github.com/y4ylop/Crust/releases/download/v0.3.0/Crust-0.3.0-Windows-x64.zip) |
 
-The launcher downloads about 120 MB on first run. You don't need Rust or administrator access to use the packaged builds.
+On Fedora, open a terminal in the download folder and run `sudo dnf install ./crust-browser-0.3.0-1.x86_64.rpm`. On Windows, run the installer for your account. Open **Crust** from the applications menu. First launch downloads a separate Firefox runtime and the extensions you choose from Mozilla. Allow about 125 MB with both selected.
 
-**Preview status.** The Windows executable is unsigned and was cross-compiled. The Linux build passed a headless test on Debian. Desktop testing on Windows 11 and Fedora is still pending.
+**Prerelease.** The packages are unsigned. The Linux launcher and Home controls were tested in headless Firefox on Debian. Windows was cross-compiled. Desktop testing on Fedora and Windows 11 is still pending.
 
-[Installation and troubleshooting](INSTALL.md) · [Checksums](packages/0.2.0/SHA256SUMS) · [Build from source](docs/development.md)
+[Install or upgrade](INSTALL.md) · [Checksums](packages/0.3.0/SHA256SUMS) · [Build from source](docs/development.md) · [Releases](https://github.com/y4ylop/Crust/releases)
 
-## Make it yours
+## Bring your browser with you
 
-Press **Ctrl+T** and choose **Add site**. Drag a shortcut onto another to make a folder, or drop it on an edge to reorder. **Bookmarks** lets you search saved links and pin them. Unpinning a site keeps the original bookmark.
+Open a regular tab with **Ctrl+T**. Choose **Get started** on a fresh profile or **Customize → Crust settings & backups** anytime.
 
-Open **Customize** to choose a wallpaper, local image or solid color. You can set different backgrounds for light and dark mode, match the toolbar accent, add glass tiles or a clock, or hide everything with clean mode. The CSS editor styles the home screen. Each profile keeps its own layout.
+- **Import browser data** opens Firefox's importer. If it doesn't list your browser, export your bookmarks as HTML and import them through **Bookmarks → Manage**.
+- **Vertical tabs** moves the tab strip to the sidebar. **Open previous tabs at startup** brings your session back next time.
+- **HTTPS-Only Mode** and shortcuts to privacy settings, extensions and Firefox Sync are in the same panel.
+- **Back up Home** saves pins, folders and appearance. **Export theme** leaves out the pins. Both files can include your photos and CSS.
 
-[Home screen guide](docs/home.md) · [Upgrading from 0.1.0](INSTALL.md#upgrading-from-010)
+![Crust settings on a new tab](docs/settings.png)
 
-## Everyday use
+## Set up a workspace
 
-Press **Ctrl+L** to search or enter an address. **Ctrl+T** opens a clean tab with no feed or sponsored tiles. Both extensions start pinned next to the address bar. Firefox's password prompts and login autofill start off so they stay out of Bitwarden's way.
+Choose **Add site** or pin a link from **Bookmarks**. Drag one tile onto another to create a folder. Drop it near an edge to reorder. Open a folder to launch the whole set as a named tab group. A folder with two sites can open them side by side.
 
-Crust opens the `personal` profile by default. Hold **Shift** while opening Crust on Windows to choose a profile or open a private window. You can also keep work logins separate from personal ones from the command line.
+Under **Customize**, set a solid color or wallpaper, match the toolbar accent, add a clock or switch to clean mode. You can set light and dark backgrounds separately or write local CSS. See the [Home guide](docs/home.md).
 
-```powershell
-.\Crust.exe --profile work
-```
+## Profiles and shortcuts
 
-```sh
-./crust --profile work
-```
+Crust starts in `personal`. Use **Crust profiles** in the Windows Start menu or **Choose profile** in the Linux launcher menu. For a named profile, run `crust --profile work` on Fedora or `.\Crust.exe --profile work` in the Windows program folder.
 
 | Option | What it does |
 | --- | --- |
-| `--profile NAME` | Create a profile or reopen it with its own bookmarks, cookies and extension settings. |
-| `--private` | Open a private window. Check extension permissions separately in `about:addons`. |
+| `--choose` | Open the profile picker. Use this on its own. On Windows you can also hold Shift at launch. |
+| `--profile NAME` | Create or reopen a separate set of bookmarks, history, cookies, pins and extension settings. |
+| `--private` | Open a private window. Review private browsing permissions in `about:addons`. |
+| `--extensions both\|ublock\|bitwarden\|none` | Choose the initial extensions when installing the runtime. |
 | `--addons` | Open the add-ons manager. |
-| `--check` | Read the last saved version, activation and signature status of both extensions. |
-| `--setup-only` | Download the runtime and prepare a profile. Extensions initialize when Firefox opens. |
-| `--choose` | Open the Windows profile chooser. Use this option on its own. |
+| `--check` | Show the last saved activation and signature status for the selected profile. |
+| `--setup-only` | Prepare the runtime and profile without starting Firefox. Defaults to both extensions. |
 
 ## How it works
 
-The layout takes inspiration from [Helium](https://github.com/imputnet/helium). Firefox ESR provides the browser window, tabs, rendering engine and extension support. You'll still see Firefox branding in the window and some system menus.
+The layout takes inspiration from [Helium](https://github.com/imputnet/helium). Firefox ESR provides the browser window, networking, rendering, tabs and extension support. You'll still see Firefox branding in the window and some system menus. Crust keeps its own copy and leaves existing Firefox profiles alone.
 
-The [installer](src/install.rs) checks the size and SHA-256 digest of every download before placing the runtime in your user directory. The [profile code](src/profile.rs) sets the initial preferences. The [home installer](src/home.rs) supplies local UI files for the two Firefox start pages. Firefox manages bookmarks, and Crust saves pins and appearance settings in your profile.
+The [Rust installer](src/install.rs) checks each download's size and SHA-256 digest. The [profile code](src/profile.rs) seeds preferences once. The [Home installer](src/home.rs) supplies the local UI for the two start pages. Firefox manages bookmarks. Crust saves pins and appearance in the active profile. Crust launcher updates are manual.
 
 ## License
 

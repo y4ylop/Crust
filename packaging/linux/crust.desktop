@@ -1,0 +1,25 @@
+[Desktop Entry]
+Type=Application
+Name=Crust
+GenericName=Web Browser
+Comment=Browse the web with a separate Crust profile
+Exec=/usr/bin/crust --open-url %u
+Icon=crust
+Terminal=false
+Categories=Network;WebBrowser;
+MimeType=x-scheme-handler/http;x-scheme-handler/https;
+StartupNotify=true
+StartupWMClass=Crust
+Actions=Profiles;Private;Extensions;
+
+[Desktop Action Profiles]
+Name=Choose profile
+Exec=/usr/bin/crust --choose
+
+[Desktop Action Private]
+Name=New private window
+Exec=/usr/bin/crust --private
+
+[Desktop Action Extensions]
+Name=Manage extensions
+Exec=/usr/bin/crust --addons

@@ -2,7 +2,7 @@
 
 The crate targets x86-64 Windows and Linux. Use [Rust](https://rustup.rs/) 1.93 or newer. The locked dependency versions live in [Cargo.lock](../Cargo.lock).
 
-Clone the repository with a GitHub account that has access, or extract the source ZIP and open the directory containing `Cargo.toml`.
+Clone the repository, or extract the source ZIP and open the directory containing `Cargo.toml`.
 
 ```sh
 git clone https://github.com/y4ylop/Crust.git
@@ -40,9 +40,19 @@ cargo build --release --locked --target x86_64-pc-windows-gnu
 
 The cross-compiled executable is `target/x86_64-pc-windows-gnu/release/crust.exe`.
 
+## Packaging
+
+On an x86-64 Linux builder, install the GNU Windows target and MinGW-w64 as above. Add NSIS 3, rpm-build, desktop-file-utils, Python 3, GNU tar and the Rust library copyright notices supplied with the toolchain. Build the standalone archives, Fedora RPM, Windows installer and checksums together.
+
+```sh
+bash packaging/release.sh
+```
+
+The output is under `dist/release-VERSION`. Before tagging, compare package contents to the release builds, run the extracted launcher with `--help`, check the desktop entry, and test install, upgrade and uninstall on each target OS. The packaging script does not sign releases.
+
 ## Tests
 
-The default suite covers profile names, URL handling, download verification, profile preservation and extension status reporting. It does not launch Firefox.
+The default suite covers profile names, extension selection, URL handling, download verification, profile preservation and extension status reporting. It does not launch Firefox.
 
 ```sh
 cargo fmt --check
@@ -66,7 +76,7 @@ cargo test --release --locked real_windows_archive -- --ignored
 
 The Rust launcher embeds the files under [ui/home](../ui/home) and installs them through [src/home.rs](../src/home.rs). A local ESR AutoConfig file registers a window actor for the top-level home and new tab documents in marked Crust profiles. This is privileged browser integration. Review changes to the AutoConfig loader and actors carefully. Extension signing and browser sandbox preferences remain at Firefox's defaults.
 
-The parent checks the document and private browsing state, talks to Places and writes validated settings to a fixed file under the active profile. The child renders the UI. Separate shadow roots isolate the editable home surface from the settings controls. Dynamic content uses DOM text and validated links.
+The parent checks the document and private browsing state, talks to Places and writes validated settings and one undo snapshot under the active profile. Browser commands use a fixed list of preferences and destinations. Folder commands resolve stored links in the parent and load them with a null principal. The child renders the UI. Separate shadow roots isolate the editable home surface from the settings controls. Dynamic content uses DOM text and validated links.
 
 Run the pure model tests with Node.js 22 or newer. Node is only a test dependency.
 
@@ -75,6 +85,8 @@ node --test tests/home.mjs
 ```
 
 For every ESR update, check startup and Ctrl+T with a fresh profile and an upgraded one. Use actual pointer input to group and reorder pins. Change a background with two tabs open, save a bookmark, unpin it and restart. Confirm the bookmark remains. Switch the OS theme in both directions and check the selected tab and wallpaper. Check that private windows keep their own start page. Test the file picker, custom CSS reset and bookmark manager on each desktop. These checks cover browser interfaces that can change between ESR releases.
+
+Test a theme transfer between two profiles with different pins. Reset and undo, then import a Home backup. Confirm that opening a two-link folder creates a named group or a split view, and that closing it preserves the folder. Try a launch with `--extensions none` in a fresh data directory. Check that new profiles retain Firefox password prompts.
 
 ## Changing the defaults
 

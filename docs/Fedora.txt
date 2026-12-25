@@ -1,47 +1,33 @@
-CRUST   /   0.2.0 preview   /   Linux x86-64
+CRUST   /   0.3.0 preview   /   Linux x86-64
 
-Extract the archive in your file manager. Open a terminal in the extracted
-folder and run
+If you installed the RPM, open Crust from the applications menu or run
+crust in a terminal. Use crust --choose to pick or create a profile.
 
-    ./crust
+For the standalone archive, open a terminal in the extracted folder.
+Run ./crust to start, or ./install-user.sh to add a per-user menu entry.
+Use ./install-user.sh --uninstall to remove that entry. Use either the
+RPM or the per-user installer. Run the browser as your regular user.
 
-On first start, stay online while Crust downloads about 119 MB from Mozilla.
-It unpacks a separate copy of Firefox ESR and installs full uBlock Origin
-and Bitwarden. The browser window retains Firefox branding. No root access
-is required. This Linux build was tested on Debian in headless mode.
-Fedora Workstation is the intended next desktop test.
+Requires glibc 2.39 or newer, curl, GNU tar, xz and Firefox's desktop
+libraries including GTK 3, libX11, libXt and D-Bus. Install Zenity for
+the graphical setup and profile chooser. Without it, both extensions
+are selected. To choose before first run, use --extensions with both,
+ublock, bitwarden or none.
 
-Requires glibc 2.39 or newer, curl, GNU tar, xz and the desktop libraries
-for Firefox, including GTK 3, glibc, libX11, libXt and libdbus.
-Use a standard desktop session. Do not run Crust with sudo.
+Crust downloads Firefox ESR and your selected add-ons from Mozilla.
+Allow about 119 MB with both. Open Ctrl+Shift+A to check activation and
+private browsing access. Check each toolbar popup before signing in.
 
-Press Ctrl+Shift+A and select Extensions to confirm both add-ons are
-enabled. Try both toolbar popups before signing into any account. Use a
-test account for initial testing. Press Ctrl+L to navigate and Ctrl+T for
-a clean new tab. Bitwarden may open a welcome page of its own.
+Press Ctrl+T and choose Get started or Customize > Crust settings &
+backups. Import browser data, enable vertical tabs, or back up your home
+screen. Open HOME.md for details. A Home backup includes personal links
+and pictures. Keep a separate copy of your bookmarks.
 
-    ./crust --profile work
-    ./crust --check
-    ./crust --addons
-    ./crust --private
+To upgrade, close Crust and install the new launcher. Launch the same
+profile. Check Help > About Firefox for runtime updates. Crust launcher
+updates are manual. Crust stores data in $XDG_DATA_HOME/crust-browser
+or ~/.local/share/crust-browser. Removing the RPM or launcher leaves the
+runtime and profiles there. Keep profiles to retain your local data.
 
-Use about:addons to check private window access separately. Use Help >
-About Firefox for runtime updates. The Rust launcher has no auto-updater.
-
-Crust stores the runtime and profiles in $XDG_DATA_HOME/crust-browser
-or ~/.local/share/crust-browser by default. To uninstall, close Crust
-and remove its launcher and runtime. Keep profiles if you want to retain
-local settings, bookmarks, history and extension data.
-
-UPGRADING AND USING HOME
-
-Close Crust first. Extract this build into a fresh directory and use the
-new launcher. Keep your existing data directory and profile name.
-
-Press Ctrl+T and choose Add site. Drop a shortcut on another to group them.
-Drop it on an edge to reorder. Ctrl+D saves the current page. Bookmarks
-lets you pin a saved site or open the full library with Manage.
-
-Choose Customize for wallpapers, solid colors, day and night backgrounds,
-matching accents, glass tiles, clean mode, a clock and home CSS. Changes
-stay in the current profile. Open HOME.md for more details.
+This unsigned preview was tested in headless Firefox on Debian.
+Fedora desktop testing is pending.
