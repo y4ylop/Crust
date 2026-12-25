@@ -71,7 +71,7 @@ export function cssAllowed(text) {
 
 export function validate(value) {
   const check = ok => { if (!ok) throw new Error("Invalid Crust Home settings"); };
-  check(value && Object.keys(value).every(key => Object.hasOwn(initial(), key)));
+  check(fields(value, Object.keys(initial())));
   for (const key of ["auto", "clean", "glass", "match", "clock"]) {
     check(typeof value[key] === "boolean");
   }
@@ -79,9 +79,11 @@ export function validate(value) {
   check(["local", "12", "24"].includes(value.format));
   check(cssAllowed(value.css));
   for (const bg of [value.day, value.night]) {
+    check(fields(bg, bg?.type === "image" ? ["type", "color", "data"] :
+      bg?.type === "solid" ? ["type", "color"] : ["type"]));
     check(["dunes", "tide", "night", "solid", "image"].includes(bg.type));
     if (bg.type === "solid" || bg.type === "image") {
-      check(/^#[\da-f]{6}$/i.test(bg.color));
+      check(typeof bg.color === "string" && /^#[\da-f]{6}$/i.test(bg.color));
     }
     if (bg.type === "image") {
       check(typeof bg.data === "string" && bg.data.length < 4200000 &&
@@ -90,6 +92,7 @@ export function validate(value) {
   }
   const ids = new Set(), urls = new Set();
   function tile(item, nested) {
+    check(fields(item, ["id", "title", item?.items ? "items" : "url"]));
     check(typeof item.id === "string" && /^[a-z\d-]{1,64}$/i.test(item.id) && !ids.has(item.id));
     ids.add(item.id);
     check(typeof item.title === "string" && item.title.trim() && item.title.length <= 100);
@@ -138,4 +141,27 @@ export function accent(bg, dark) {
     else hi = t;
   }
   return "#" + result.map(v => v.toString(16).padStart(2, "0")).join("");
+}
+
+// A theme carries both wallpapers and local CSS. Only a Home backup has links.
+export function backup(state, kind) {
+  const copy = { ...validate(state) };
+  if (kind === "theme") delete copy.tiles;
+  else if (kind !== "home") throw new Error("Unknown backup type");
+  return { version: 1, kind, state: copy };
+}
+
+export function restore(file, current) {
+  if (!fields(file, ["version", "kind", "state"]) || file.version !== 1 ||
+      !["theme", "home"].includes(file.kind) || !file.state ||
+      typeof file.state !== "object" || Array.isArray(file.state) ||
+      Object.hasOwn(file.state, "tiles") !== (file.kind === "home")) {
+    throw new Error("Invalid Crust Home file");
+  }
+  return validate(file.kind === "theme" ? { ...file.state, tiles: current.tiles } : file.state);
+}
+
+function fields(value, keys) {
+  return value && typeof value === "object" && !Array.isArray(value) &&
+    Object.keys(value).length === keys.length && keys.every(k => Object.hasOwn(value, k));
 }

@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  webURL, validate, initial, drop, sites, shift, remove, findSite, cssAllowed, accent,
+  backup, restore, webURL, validate, initial, drop, sites, shift, remove, findSite, cssAllowed, accent,
 } from "../ui/home/model.mjs";
 
 const tile = id => ({ id, title: id.toUpperCase(), url: "https://" + id + ".example/" });
@@ -68,5 +68,29 @@ test("accents remain valid for black, white, photographs and presets", () => {
     { type: "solid", color: "#000000" }, { type: "solid", color: "#ffffff" }]) {
     assert.match(accent(bg, true), /^#[a-f0-9]{6}$/);
     assert.notEqual(accent(bg, true), accent(bg, false));
+  }
+});
+
+test("Home exports round-trip folders and theme files keep the recipient's links", () => {
+  const state = { ...initial(), tiles: drop(tiles, "a", "b", "inside", "f"),
+    day: { type: "solid", color: "#001122" }, clock: true, css: ".brand {color:red}" };
+  const home = JSON.parse(JSON.stringify(backup(state, "home")));
+  const theme = JSON.parse(JSON.stringify(backup(state, "theme")));
+  assert.deepEqual(restore(home, initial()), state);
+  assert.equal(JSON.stringify(theme).includes(".example"), false);
+  assert.deepEqual(restore(theme, { ...initial(), tiles }), { ...state, tiles });
+  assert.equal(state.tiles.length, 3);
+});
+
+test("malformed backups cannot overwrite pins or load arbitrary resources", () => {
+  const home = backup({ ...initial(), tiles }, "home");
+  const theme = backup(initial(), "theme");
+  for (const patch of [null, { ...theme, version: 2 }, { ...home, kind: "theme" },
+    { ...theme, kind: "home" }, { ...home, kind: "extension" }, { ...theme, unknown: 1 },
+    { ...home, state: { ...home.state, css: "@import 'x'" } },
+    { ...theme, state: { ...theme.state, day: { type: "dunes", data: "x" } } },
+    { ...home, state: { ...home.state, tiles: [{ ...tiles[0], extra: 5 }] } },
+    { ...theme, state: { ...theme.state, day: { type: "solid", color: ["#012345"] } } }]) {
+    assert.throws(() => restore(patch, initial()));
   }
 });

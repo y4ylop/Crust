@@ -4,6 +4,9 @@ import { initial, validate, webURL, accent } from "resource://crust-home/model.m
 
 const toolbarPref = "browser.toolbars.bookmarks.visibility";
 const settings = PathUtils.join(PathUtils.profileDir, "crust-home.json");
+const previous = PathUtils.join(PathUtils.profileDir, "crust-home.previous.json");
+const prefs = Services.prefs;
+const welcomePref = "crust.welcome.pending";
 const pages = new Set();
 let current, loading, revision = 0, queue = Promise.resolve();
 
@@ -37,12 +40,15 @@ export async function watchWindow(win) {
 }
 
 function snapshot() {
-  return { state: current, revision, bar: Services.prefs.getCharPref(toolbarPref, "never") };
+  return { state: current, revision, welcome: prefs.getBoolPref(welcomePref, false), bar: Services.prefs.getCharPref(toolbarPref, "never") };
 }
 
 async function save(data) {
   if (data.revision !== revision) return { ...snapshot(), stale: true };
   const next = validate({ ...current, ...data.patch });
+  if (data.backup === true) {
+    await IOUtils.writeJSON(previous, current, { tmpPath: previous + ".tmp" });
+  }
   await IOUtils.writeJSON(settings, next, { tmpPath: settings + ".tmp" });
   current = next;
   revision++;
@@ -106,6 +112,82 @@ export class CrustHomeParent extends JSWindowActorParent {
           } catch { /* A new pin may have no history. */ }
         }
         return icons;
+      }
+      case "Dismiss":
+        prefs.setBoolPref(welcomePref, false);
+        for (const page of pages) if (page.allowed()) page.sendAsyncMessage("Dismiss");
+        return true;
+      case "Previous":
+        return validate(await IOUtils.readJSON(previous));
+      case "Browser":
+        return {
+          session: prefs.getIntPref("browser.startup.page", 1) === 3,
+          vertical: prefs.getBoolPref("sidebar.verticalTabs", false),
+          https: prefs.getBoolPref("dom.security.https_only_mode", false),
+          undo: await IOUtils.exists(previous),
+        };
+      case "Toggle": {
+        if (typeof data.value !== "boolean") throw new Error("Invalid preference");
+        switch (data.id) {
+          case "session":
+            prefs.setIntPref("browser.startup.page", data.value ? 3 : 1);
+            break;
+          case "vertical": {
+            const key = "sidebar.visibility";
+            const saved = "crust.previousSidebar";
+            if (data.value && !prefs.getBoolPref("sidebar.verticalTabs", false)) {
+              prefs.setCharPref(saved, prefs.getCharPref(key, "hide-sidebar"));
+              prefs.setCharPref(key, "always-show");
+            }
+            prefs.setBoolPref("sidebar.verticalTabs", data.value);
+            if (!data.value && prefs.prefHasUserValue(saved)) {
+              prefs.setCharPref(key, prefs.getCharPref(saved));
+              prefs.clearUserPref(saved);
+            }
+            break;
+          }
+          case "https":
+            prefs.setBoolPref("dom.security.https_only_mode", data.value);
+            break;
+          default: throw new Error("Invalid preference");
+        }
+        return true;
+      }
+      case "OpenFolder": {
+        // Resolve a current folder here. Never accept a list of URLs from content.
+        const win = this.browsingContext.topChromeWindow;
+        const browser = win.gBrowser;
+        const folder = current.tiles.find(tile => tile.id === data.id && tile.items);
+        if (data.revision !== revision || !folder || folder.items.length > 20 ||
+            browser.selectedBrowser !== this.browsingContext.embedderElement) {
+          return "Reopen this folder and try again.";
+        }
+        if (data.split && (folder.items.length !== 2 || !browser.addTabSplitView ||
+            !prefs.getBoolPref("browser.tabs.splitView.enabled", false))) {
+          return "Split view is unavailable. Try opening a tab group.";
+        }
+        if (!data.split && !browser.addTabGroup) return "Tab groups are unavailable.";
+        const tabs = folder.items.map(site => browser.addTab(webURL(site.url), {
+          triggeringPrincipal: Services.scriptSecurityManager.createNullPrincipal({}),
+          allowInheritPrincipal: false, inBackground: true,
+        }));
+        if (data.split) browser.addTabSplitView(tabs);
+        else browser.addTabGroup(tabs, { label: folder.title });
+        browser.selectedTab = tabs[0];
+        return null;
+      }
+      case "Open": {
+        const win = this.browsingContext.topChromeWindow;
+        switch (data) {
+          case "import": win.openPreferences("general-migrate"); break;
+          case "privacy": win.openPreferences("panePrivacy"); break;
+          case "general": win.openPreferences("paneGeneral"); break;
+          case "sync": win.openPreferences("paneSync"); break;
+          case "addons": win.openTrustedLinkIn("about:addons", "tab"); break;
+          case "releases": win.openWebLinkIn("https://github.com/y4ylop/Crust/releases", "tab"); break;
+          default: throw new Error("Unknown settings page");
+        }
+        return true;
       }
       case "ToolbarMode":
         return Services.prefs.getCharPref(toolbarPref, "never");

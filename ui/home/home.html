@@ -9,8 +9,45 @@
     Customize
   </button>
 
+  <aside id="welcome" hidden aria-label="Welcome to Crust">
+    <header><h2>Welcome to Crust</h2><button id="dismiss" class="close" aria-label="Dismiss welcome">×</button></header>
+    <p>Bring over your bookmarks, choose a tab layout or start with a blank page.</p>
+    <footer><button id="skip">Skip</button><button class="primary" data-browser>Get started</button></footer>
+  </aside>
+
+  <section id="browser" aria-label="Crust settings" hidden>
+    <header><h2>Crust settings</h2><button class="close" aria-label="Close">×</button></header>
+    <button class="wide" data-action="import">Import browser data…</button>
+    <p>Choose a browser or a file. For bookmarks, you can also import HTML from the Library.</p>
+    <label>Open previous tabs at startup<input id="session" type="checkbox"></label>
+    <label>Vertical tabs<input id="vertical" type="checkbox"></label>
+    <label>HTTPS-Only Mode<input id="https" type="checkbox"></label>
+    <div class="actions">
+      <button data-action="privacy">Privacy settings</button><button data-action="addons">Extensions</button>
+      <button data-action="sync">Firefox Sync</button><button data-action="general">All settings</button>
+    </div>
+    <hr>
+    <h3>Crust Home</h3>
+    <p>Both files include wallpapers and CSS. A Home backup also includes pinned links and folders. Keep it private.</p>
+    <div class="actions">
+      <button id="theme">Export theme</button><button id="backup">Back up Home</button>
+      <button id="importFile">Import file…</button><button id="resetHome">Reset Home…</button>
+    </div>
+    <input type="file" id="restore" accept=".json,application/json" hidden>
+    <button id="undo" class="wide" hidden>Restore previous Home…</button>
+    <footer><button id="back">← Customize</button><button data-action="releases">Crust releases ↗</button></footer>
+  </section>
+
+  <section id="confirm" aria-labelledby="confirmTitle" hidden>
+    <header><h2 id="confirmTitle"></h2><button class="close" aria-label="Close">×</button></header>
+    <p id="summary"></p>
+    <p>You can undo this in Crust settings. Your bookmarks and browser preferences stay the same.</p>
+    <footer><button id="cancel">Cancel</button><button class="primary" id="replace">Apply</button></footer>
+  </section>
+
   <section id="settings" aria-label="Customize" hidden>
     <header><h2>Customize</h2><button class="close" aria-label="Close">×</button></header>
+    <button class="wide" data-browser>Crust settings &amp; backups →</button>
     <label>Follow system theme<input type="checkbox" id="auto"></label>
     <div id="slots" hidden>
       <button data-slot="day">Day</button><button data-slot="night">Night</button>
@@ -78,6 +115,8 @@
       <button type="submit" class="primary">Rename</button>
     </form>
     <div id="members"></div>
+    <button class="wide" id="openGroup"></button>
+    <button class="wide" id="openPair" hidden>Open side by side</button>
     <footer><button id="ungroup">Ungroup</button><button id="addInside">Add site</button></footer>
   </section>
   <output hidden role="status"></output>

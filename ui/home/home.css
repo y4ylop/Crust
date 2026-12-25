@@ -26,7 +26,7 @@ a { text-decoration: none }
 svg { width: 18px; height: 18px; stroke-width: 1.8; stroke: currentColor; fill: none; stroke-linecap: round; stroke-linejoin: round }
 #page, #surface { position: absolute; inset: 0; isolation: isolate; overflow: hidden }
 #page { background: var(--panel) }
-.corner, section, output {
+.corner, section, aside, output {
   position: absolute; background: var(--panel); color: var(--fg);
   box-shadow: 0 7px 30px #14101520, 0 2px 5px #1410150a;
   border: 1px solid #8882;
@@ -38,11 +38,18 @@ svg { width: 18px; height: 18px; stroke-width: 1.8; stroke: currentColor; fill: 
 #bookmarks { top: 22px }
 #customize { bottom: 22px }
 #page.clean .corner:not(:hover,:focus-visible) { opacity: .28 }
-section {
+section, aside {
   right: 20px; bottom: 20px; border-radius: 20px; padding: 18px 20px;
   width: min(360px, 100% - 40px); max-height: calc(100% - 40px); overflow: auto;
   scrollbar-width: thin; overscroll-behavior: contain; font-size: 13px;
 }
+#welcome { left: 20px; right: auto; width: min(310px, 100% - 40px) }
+#page:has(section:not([hidden])) #welcome { display: none }
+@media(max-width: 510px) { #welcome { bottom: 78px; max-height: calc(100% - 98px) } }
+.wide { width: 100%; margin: 0 0 6px }
+.actions { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin: 9px 0 }
+.actions button { padding-inline: 5px }
+#browser p, #welcome p { margin: 3px 0 10px; font-size: 13px; line-height: 1.5 }
 #library { bottom: auto; top: 20px; width: min(390px, 100% - 40px) }
 #editor, #folder { inset: 50% auto auto 50%; transform: translate(-50%, -50%); box-shadow: 0 0 0 100vmax #15131b45, 0 18px 60px #16151c33 }
 header, label, footer, .row, #colors, #slots, #typography, #folderForm, #order {

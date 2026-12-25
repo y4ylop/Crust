@@ -1,6 +1,6 @@
 import { html, css, logo, surface } from "resource://crust-home/Assets.sys.mjs";
 import {
-  webURL, remove, drop, findSite, shift, swatch, isLight, accent, cssAllowed,
+  initial, sites, backup, restore, webURL, remove, drop, findSite, shift, swatch, isLight, accent, cssAllowed,
 } from "resource://crust-home/model.mjs";
 
 const palette = ["#18181d", "#203244", "#213b35", "#cec5e0", "#f5e8da", "#fbfaf7"];
@@ -87,6 +87,7 @@ export class CrustHomeChild extends JSWindowActorChild {
         this.show(null);
       }
     });
+    this.bindBrowser();
     this.bindAppearance();
     this.bindEditor();
     this.on("#bookmark", () => this.edit(null, true));
@@ -103,6 +104,15 @@ export class CrustHomeChild extends JSWindowActorChild {
       await this.save({ tiles: this.state.tiles.flatMap(t => t.id === this.folderId ? t.items : [t]) });
       this.show(null);
     });
+    for (const id of ["openGroup", "openPair"]) {
+      this.on("#" + id, async () => {
+        const result = await this.sendQuery("OpenFolder", {
+          id: this.folderId, split: id === "openPair", revision: this.revision,
+        });
+        if (result) this.notify(result);
+        else this.show(null);
+      });
+    }
     this.on("#addInside", () => this.edit(null, false, this.folderId));
   }
 
@@ -141,6 +151,7 @@ export class CrustHomeChild extends JSWindowActorChild {
   }
 
   receiveMessage({ name, data }) {
+    if (name === "Dismiss" && this.root) this.$("#welcome").hidden = true;
     if (name !== "Changed" || !this.root || data.revision <= this.revision) return;
     if (data.revision !== this.revision + 1) {
       this.sendQuery("Load").then(snapshot => this.update(snapshot));
@@ -149,12 +160,13 @@ export class CrustHomeChild extends JSWindowActorChild {
     this.update({ state: { ...this.state, ...data.patch }, revision: data.revision });
   }
 
-  update({ state, revision, bar }) {
+  update({ state, revision, bar, welcome }) {
     if (revision < this.revision) return;
     const first = !this.state;
     const changed = first || this.state.tiles !== state.tiles;
     this.revision = revision;
     this.state = state;
+    if (first) this.$("#welcome").hidden = !welcome;
     if (bar) this.$("#bar").value = bar;
     if (first || this.$("#css").value === this.lastCSS) {
       this.$("#css").value = state.css;
@@ -167,8 +179,8 @@ export class CrustHomeChild extends JSWindowActorChild {
     if (this.panel === "folder") this.renderFolder();
   }
 
-  async save(patch) {
-    const reply = await this.sendQuery("Save", { patch, revision: this.revision });
+  async save(patch, backup = false) {
+    const reply = await this.sendQuery("Save", { patch, backup, revision: this.revision });
     if (reply.stale) {
       this.update(reply);
       throw new Error("Another tab changed the page.");
@@ -179,6 +191,7 @@ export class CrustHomeChild extends JSWindowActorChild {
   }
 
   show(panel) {
+    if (panel !== "confirm") this.pending = null;
     const previous = this.panel;
     if (!previous && panel) this.returnTo = this.view.activeElement || this.root.activeElement;
     this.panel = panel;
@@ -195,6 +208,100 @@ export class CrustHomeChild extends JSWindowActorChild {
     } else if (previous) {
       (this.returnTo?.isConnected ? this.returnTo : this.$("#customize")).focus();
     }
+  }
+
+  bindBrowser() {
+    const dismiss = () => {
+      this.$("#welcome").hidden = true;
+      return this.sendQuery("Dismiss");
+    };
+    this.on("#dismiss", dismiss);
+    this.on("#skip", dismiss);
+    for (const button of this.root.querySelectorAll("[data-browser]")) {
+      this.on(button, async () => {
+        if (!this.$("#welcome").hidden) await dismiss();
+        await this.browser();
+      });
+    }
+    this.on("#back", () => this.$("#customize").click());
+    for (const button of this.root.querySelectorAll("[data-action]")) {
+      this.on(button, () => this.sendQuery("Open", button.dataset.action));
+    }
+    for (const id of ["session", "vertical", "https"]) {
+      this.on("#" + id, async event => {
+        const input = event.target;
+        input.disabled = true;
+        try { await this.sendQuery("Toggle", { id, value: input.checked }); }
+        catch (error) { input.checked = !input.checked; throw error; }
+        finally { input.disabled = false; }
+      }, "change");
+    }
+    this.on("#backup", () => this.download("home"));
+    this.on("#theme", () => this.download("theme"));
+    this.on("#importFile", () => this.$("#restore").click());
+    this.on("#restore", async e => {
+      const file = e.target.files[0];
+      e.target.value = "";
+      if (!file) return;
+      if (file.size > 16 * 1024 ** 2) return this.notify("Choose a Crust JSON file under 16 MB.");
+      try {
+        const data = JSON.parse(await file.text());
+        const state = restore(data, this.state);
+        const theme = data.kind === "theme";
+        this.confirm(state, theme ? "Import theme?" : "Restore Home?",
+          theme ? "Replace your wallpapers, appearance and CSS. Your pins stay in place."
+            : "Replace your Home layout and appearance with this backup, including " +
+              sites(state.tiles).length + " pinned links.");
+      } catch { this.notify("That file isn’t a valid Crust Home backup or theme."); }
+    }, "change");
+    this.on("#resetHome", () => this.confirm(initial(), "Reset Home?",
+      "Remove pinned links and folders, wallpapers and custom styles from this profile."));
+    this.on("#undo", async () => {
+      const state = await this.sendQuery("Previous");
+      this.confirm(state, "Restore previous Home?",
+        "Revert to the layout saved before your last import, restore or reset.");
+    });
+    this.on("#cancel", () => this.browser());
+    this.on("#replace", async () => {
+      if (!this.pending || this.pending.revision !== this.revision) {
+        await this.browser();
+        return this.notify("Home changed in another tab. Review your changes and try again.");
+      }
+      this.$("#replace").disabled = true;
+      try {
+        await this.save(this.pending.state, true);
+        this.$("#css").value = this.state.css;
+        await this.browser();
+        this.notify("Home updated");
+      } finally { this.$("#replace").disabled = false; }
+    });
+  }
+
+  async browser() {
+    const settings = await this.sendQuery("Browser");
+    for (const id of ["session", "vertical", "https"]) this.$("#" + id).checked = settings[id];
+    this.$("#undo").hidden = !settings.undo;
+    this.show("browser");
+  }
+
+  download(kind) {
+    const win = this.contentWindow;
+    const text = JSON.stringify(backup(this.state, kind));
+    const url = win.URL.createObjectURL(new win.Blob([text], { type: "application/json" }));
+    const link = this.node("a");
+    link.download = kind === "theme" ? "Crust-Theme.json" : "Crust-Home.json";
+    link.href = url;
+    this.root.append(link);
+    link.click();
+    link.remove();
+    win.setTimeout(() => win.URL.revokeObjectURL(url), 30000);
+  }
+
+  confirm(state, title, summary) {
+    this.pending = { state, revision: this.revision };
+    this.$("#confirmTitle").textContent = title;
+    this.$("#summary").textContent = summary;
+    this.show("confirm");
   }
 
   bindAppearance() {
@@ -450,6 +557,12 @@ export class CrustHomeChild extends JSWindowActorChild {
     const folder = this.state.tiles.find(t => t.id === this.folderId);
     if (!folder) return this.show(null);
     this.$("#folderName").value = folder.title;
+    const count = folder.items.length;
+    const group = this.$("#openGroup");
+    group.disabled = count > 20;
+    group.textContent = count > 20 ? "Tab groups support up to 20 links here"
+      : "Open as tab group (" + count + ")";
+    this.$("#openPair").hidden = count !== 2;
     const list = this.$("#members");
     list.replaceChildren();
     for (const site of folder.items) {
