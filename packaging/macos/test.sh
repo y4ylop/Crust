@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Exercise a release archive with Apple's tools, then run a disposable
-# first launch of the same source. No existing profile or credentials needed.
+# first launch of the packaged app. No existing profile or credentials needed.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 [[ $(uname -s) == Darwin ]] || { echo 'Run this check on macOS.' >&2; exit 1; }
@@ -31,5 +31,4 @@ for index, script in enumerate(scripts):
     dest = Path(sys.argv[1]) / f"dialog-{index}.scpt"
     subprocess.run(["/usr/bin/osacompile", "-o", dest, "-e", script], check=True)
 PY
-cargo test --locked --release
-cargo test --locked --release fresh_profile -- --ignored --nocapture
+python3 packaging/macos/launch.py "$work"

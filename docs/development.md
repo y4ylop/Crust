@@ -95,7 +95,7 @@ To verify both Mac disk images and all four extension downloads from any host, r
 cargo test --release --locked mac_downloads_match_checksums -- --ignored
 ```
 
-On a Mac, run `bash packaging/macos/test.sh` to validate the checked-in release with Apple’s tools, compile the dialogs and run the first-launch test against the local source. The test selects the engine appropriate to that machine. Also try a Finder download on a clean Intel High Sierra installation and a current Apple silicon Mac. Check Gatekeeper, cancel and retry setup, inspect the Dock, save a pin, quit and reopen. On ESR 115 verify that folders open in separate tabs and controls for unsupported features stay hidden. A headless test cannot cover these steps.
+On a Mac, run `bash packaging/macos/test.sh` to validate the checked-in release with Apple’s tools, compile the dialogs and exercise the packaged launcher in a temporary home directory. The test selects the engine appropriate to that machine. Also try a Finder download on a clean Intel High Sierra installation and a current Apple silicon Mac. Check Gatekeeper, cancel and retry setup, inspect the Dock, save a pin, quit and reopen. On ESR 115 verify that folders open in separate tabs and controls for unsupported features stay hidden. A headless test cannot cover these steps.
 
 For the Windows archive test, set `CRUST_WIN_INSTALLER` to a local copy of the installer pinned in [install.rs](../src/install.rs). The test verifies the file and extracts it without running it.
 

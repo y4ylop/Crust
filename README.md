@@ -16,7 +16,7 @@ Crust pairs a small Rust launcher with Firefox ESR. You get a compact toolbar, a
 
 On Fedora, open a terminal in the download folder and run `sudo dnf install ./crust-browser-0.5.0-1.x86_64.rpm`. On Windows, run the installer for your account. On a Mac, unzip the download and move **Crust.app** to Applications. Open **Crust** from the applications menu. First launch downloads a separate Firefox runtime and the extensions you choose from Mozilla. Allow up to 190 MB on a Mac or 125 MB on Windows and Linux with both selected.
 
-**Prerelease.** The Mac app has an ad hoc signature and no Apple notarization. Gatekeeper may block it. The Windows and Linux packages are unsigned. Both ESR generations were tested headlessly on Debian. Native macOS, Fedora and Windows 11 desktop testing is pending.
+**Prerelease.** The Mac app has an ad hoc signature and no Apple notarization. Gatekeeper may block it. The Windows and Linux packages are unsigned. Both ESR generations were tested headlessly on Debian. The [Intel Mac check](https://github.com/y4ylop/Crust/actions/runs/51964327909) on macOS 26.7.3 verified the app signature and tested a fresh headless profile with both extensions. Interactive desktop testing is pending.
 
 [Install or upgrade](INSTALL.md) · [Checksums](packages/0.5.0/SHA256SUMS) · [Build from source](docs/development.md) · [Releases](https://github.com/y4ylop/Crust/releases)
 

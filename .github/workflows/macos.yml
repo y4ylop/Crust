@@ -7,6 +7,7 @@ on:
       - 'packages/*/*-macOS-Universal.zip'
       - '.github/workflows/macos.yml'
       - 'packaging/macos/test.sh'
+      - 'packaging/macos/launch.py'
 
 permissions:
   contents: read
@@ -16,7 +17,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        host: [macos-latest, macos-26-intel]
+        host: [xcode-27, macos-26-intel]
     runs-on: ${{ matrix.host }}
     timeout-minutes: 15
     steps:
