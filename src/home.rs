@@ -19,8 +19,48 @@ fn replace(path: &Path, bytes: &[u8]) -> Result<()> {
     Ok(())
 }
 
+fn install_branding(runtime: &Path) -> Result<()> {
+    let dir = runtime.join("crust-home/branding");
+    replace(&dir.join("crust.svg"), include_bytes!("../ui/crust.svg"))?;
+    // The Settings card crops illustrations to 5:4. Leave space on each
+    // edge so it can show the entire square tile.
+    let card = include_str!("../ui/crust.svg").replace("0 0 128 128", "-56 -32 240 192");
+    replace(&dir.join("card.svg"), card.as_bytes())?;
+    replace(
+        &dir.join("wordmark.svg"),
+        include_bytes!("../ui/branding/wordmark.svg"),
+    )?;
+    replace(
+        &dir.join("private.png"),
+        include_bytes!("../ui/branding/private.png"),
+    )?;
+    replace(
+        &dir.join("brand.properties"),
+        b"brandShorterName=Crust\nbrandShortName=Crust\nbrandFullName=Crust\n",
+    )?;
+
+    for (size, bytes) in [
+        (16, &include_bytes!("../ui/branding/icon16.png")[..]),
+        (32, include_bytes!("../ui/branding/icon32.png")),
+        (48, include_bytes!("../ui/branding/icon48.png")),
+        (64, include_bytes!("../ui/branding/icon64.png")),
+        (128, include_bytes!("../ui/branding/icon128.png")),
+        (256, include_bytes!("../ui/branding/icon256.png")),
+    ] {
+        replace(&dir.join(format!("icon{size}.png")), bytes)?;
+        // GTK falls back to these loose PNGs if no theme icon is available.
+        #[cfg(target_os = "linux")]
+        replace(
+            &runtime.join(format!("browser/chrome/icons/default/default{size}.png")),
+            bytes,
+        )?;
+    }
+    Ok(())
+}
+
 pub fn install(runtime: &Path, profile: &Path) -> Result<()> {
     let home = runtime.join("crust-home");
+    install_branding(runtime)?;
     let assets = format!(
         "export const html = {};\nexport const css = {};\nexport const logo = {};\nexport const surface = {};\nexport const desktop = {};\nexport const version = {};\n",
         serde_json::to_string(include_str!("../ui/home/home.html"))?,
@@ -32,6 +72,10 @@ pub fn install(runtime: &Path, profile: &Path) -> Result<()> {
     );
     replace(&home.join("Assets.sys.mjs"), assets.as_bytes())?;
     for (name, data) in [
+        (
+            "Branding.sys.mjs",
+            include_str!("../ui/home/Branding.sys.mjs"),
+        ),
         (
             "CrustHomeParent.sys.mjs",
             include_str!("../ui/home/CrustHomeParent.sys.mjs"),
@@ -69,6 +113,44 @@ pub fn install(runtime: &Path, profile: &Path) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn restores_icons_after_a_runtime_refresh_without_patching_binaries() -> Result<()> {
+        let temp = tempfile::tempdir()?;
+        let runtime = temp.path();
+        let exe = runtime.join(crate::install::EXE);
+        let archive = runtime.join("omni.ja");
+        fs::write(&exe, b"original executable")?;
+        fs::write(&archive, b"original archive")?;
+        install_branding(runtime)?;
+        let dir = runtime.join("crust-home/branding");
+        fs::remove_file(dir.join("icon32.png"))?;
+        fs::write(dir.join("private.png"), b"stale")?;
+        #[cfg(target_os = "linux")]
+        fs::write(
+            runtime.join("browser/chrome/icons/default/default48.png"),
+            b"upstream",
+        )?;
+        install_branding(runtime)?;
+        for size in [16_u32, 32, 48, 64, 128, 256] {
+            let icon = fs::read(dir.join(format!("icon{size}.png")))?;
+            assert!(icon.starts_with(b"\x89PNG\r\n\x1a\n"));
+            assert_eq!(icon[16..20], size.to_be_bytes());
+            assert_eq!(icon[20..24], size.to_be_bytes());
+            #[cfg(target_os = "linux")]
+            assert_eq!(
+                icon,
+                fs::read(runtime.join(format!("browser/chrome/icons/default/default{size}.png")))?
+            );
+        }
+        assert_eq!(
+            fs::read(dir.join("private.png"))?,
+            include_bytes!("../ui/branding/private.png")
+        );
+        assert_eq!(fs::read(exe)?, b"original executable");
+        assert_eq!(fs::read(archive)?, b"original archive");
+        Ok(())
+    }
 
     #[test]
     fn installs_repairs_and_preserves_edits() -> Result<()> {

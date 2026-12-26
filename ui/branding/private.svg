@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 144 144" width="144" height="144">
+  <title>Crust Private Browsing</title>
+  <image width="128" height="128" xlink:href="../crust.svg"/>
+  <circle cx="107" cy="107" r="35" fill="#7834ca" stroke="#321556" stroke-width="4"/>
+  <path fill="white" fill-rule="evenodd"
+    d="M81 100Q92 90 107 100Q122 90 133 100Q134 119 120 119Q113 119 107 112Q101 119 94 119Q80 119 81 100Z
+       M88 104Q95 101 102 107Q93 115 88 104ZM126 104Q119 101 112 107Q121 115 126 104Z"/>
+</svg>

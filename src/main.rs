@@ -18,7 +18,7 @@ use std::{
     process::{Command, ExitCode},
 };
 
-const HELP: &str = "Crust 0.4.0
+const HELP: &str = "Crust 0.4.1
 
 crust [--profile NAME] [--private | --addons | --check | --setup-only] [https://example.org]
 
@@ -243,7 +243,9 @@ fn run(args: Vec<String>) -> Result<ExitCode> {
     let mut cmd = Command::new(&exe);
     cmd.current_dir(&runtime).arg("--profile").arg(&path);
     #[cfg(target_os = "linux")]
-    cmd.args(["--class", "Crust", "--name", "crust"]);
+    cmd.args(["--class", "Crust", "--name", "crust"])
+        .env("MOZ_DESKTOP_FILE_NAME", "crust")
+        .env("MOZ_APP_REMOTINGNAME", "crust");
     match opt.mode {
         Mode::Private => {
             cmd.arg("--private-window");

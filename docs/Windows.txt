@@ -1,4 +1,4 @@
-CRUST   /   0.4.0 preview   /   Windows 11 x64
+CRUST   /   0.4.1 preview   /   Windows 11 x64
 
 After setup, open Crust from Start. If you downloaded the standalone
 ZIP, extract it and launch Crust.exe. For an upgrade, close Crust first
@@ -25,7 +25,7 @@ existing profile, open a private window or check extension status. To
 create a named profile, run .\Crust.exe --profile trial in PowerShell
 from the program folder. The installer uses %LOCALAPPDATA%\Programs\Crust.
 
-Check Help > About Firefox for runtime updates. Crust launcher updates
+Check Help > About Crust for runtime updates. Crust launcher updates
 are manual. Crust stores its runtime and profiles in %LOCALAPPDATA%\CrustBrowser.
 To uninstall, close Crust and remove it under Installed apps, or delete
 the standalone launcher folder. Keep profiles to retain your local data.

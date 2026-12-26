@@ -90,6 +90,12 @@ Test a theme transfer between two profiles with different pins. Reset and undo, 
 
 ## Desktop integration
 
+[Branding.sys.mjs](../ui/home/Branding.sys.mjs) registers a fixed list of browser artwork overrides in marked profiles. It updates the browser window title templates, Help menu and About dialog. It leaves the page title, site favicon, update service and Firefox version alone. Windows receives decoded images through the native window icon service. Linux uses the installed desktop entry and the loose GTK icons under the private runtime. The launcher checks these files on startup. Neither platform requires editing the browser executable or its resource archives.
+
+To regenerate the checked-in PNGs after changing [crust.svg](../ui/crust.svg) or the private badge, run `bash ui/branding/export.sh` with Inkscape installed. The installer and Windows launcher also use [crust.ico](../ui/crust.ico).
+
+After an ESR change, open Home, Settings, a private window and **Help → About Crust**. Check the private mask, the localized private window suffix and both version numbers. Open a site with its own icon and verify it survives a tab switch. Check the taskbar and window switcher on Windows and the dock on Fedora. Confirm the native updater is still available outside automation.
+
 [Desktop.sys.mjs](../ui/home/Desktop.sys.mjs) attaches a controller to each normal browser window on delayed startup. Workspace names use Firefox session store window values. Commands and tab search run in the parent process. Home can request a fixed set of panels from its selected tab. It cannot supply tab objects or arbitrary command names to execute. The [command model](../ui/home/commands.mjs) and [release checks](../ui/home/updates.mjs) have separate Node tests.
 
 When testing an ESR change, use a clean test profile and check the following.

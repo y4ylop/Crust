@@ -1,4 +1,4 @@
-CRUST   /   0.4.0 preview   /   Linux x86-64
+CRUST   /   0.4.1 preview   /   Linux x86-64
 
 If you installed the RPM, open Crust from the applications menu or run
 crust in a terminal. Use crust --choose to pick or create a profile.
@@ -29,7 +29,7 @@ screen. Open HOME.md for details. A Home backup includes personal links
 and pictures. Keep a separate copy of your bookmarks.
 
 To upgrade, close Crust and install the new launcher. Launch the same
-profile. Check Help > About Firefox for runtime updates. Crust launcher
+profile. Check Help > About Crust for runtime updates. Crust launcher
 updates are manual. Crust stores data in $XDG_DATA_HOME/crust-browser
 or ~/.local/share/crust-browser. Removing the RPM or launcher leaves the
 runtime and profiles there. Keep profiles to retain your local data.

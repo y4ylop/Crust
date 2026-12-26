@@ -6,18 +6,24 @@ Crust pairs a small Rust launcher with Firefox ESR. You get a compact toolbar, a
 
 ![Crust Home with the Tide wallpaper, a clock and four pinned sites](docs/home.png)
 
-## Try 0.4.0
+## Try 0.4.1
 
 | Desktop | Installer | Standalone |
 | --- | --- | --- |
-| Fedora Workstation x86-64 | [RPM](https://github.com/y4ylop/Crust/releases/download/v0.4.0/crust-browser-0.4.0-1.x86_64.rpm) | [Linux tarball](https://github.com/y4ylop/Crust/releases/download/v0.4.0/Crust-0.4.0-Linux-x86_64.tar.gz) |
-| Windows 11 x64 | [Windows setup](https://github.com/y4ylop/Crust/releases/download/v0.4.0/Crust-0.4.0-Windows-x64-Setup.exe) | [Windows ZIP](https://github.com/y4ylop/Crust/releases/download/v0.4.0/Crust-0.4.0-Windows-x64.zip) |
+| Fedora Workstation x86-64 | [RPM](https://github.com/y4ylop/Crust/releases/download/v0.4.1/crust-browser-0.4.1-1.x86_64.rpm) | [Linux tarball](https://github.com/y4ylop/Crust/releases/download/v0.4.1/Crust-0.4.1-Linux-x86_64.tar.gz) |
+| Windows 11 x64 | [Windows setup](https://github.com/y4ylop/Crust/releases/download/v0.4.1/Crust-0.4.1-Windows-x64-Setup.exe) | [Windows ZIP](https://github.com/y4ylop/Crust/releases/download/v0.4.1/Crust-0.4.1-Windows-x64.zip) |
 
-On Fedora, open a terminal in the download folder and run `sudo dnf install ./crust-browser-0.4.0-1.x86_64.rpm`. On Windows, run the installer for your account. Open **Crust** from the applications menu. First launch downloads a separate Firefox runtime and the extensions you choose from Mozilla. Allow about 125 MB with both selected.
+On Fedora, open a terminal in the download folder and run `sudo dnf install ./crust-browser-0.4.1-1.x86_64.rpm`. On Windows, run the installer for your account. Open **Crust** from the applications menu. First launch downloads a separate Firefox runtime and the extensions you choose from Mozilla. Allow about 125 MB with both selected.
 
 **Prerelease.** The packages are unsigned. The Linux launcher and Home controls were tested in headless Firefox on Debian. Windows was cross-compiled. Desktop testing on Fedora and Windows 11 is still pending.
 
-[Install or upgrade](INSTALL.md) · [Checksums](packages/0.4.0/SHA256SUMS) · [Build from source](docs/development.md) · [Releases](https://github.com/y4ylop/Crust/releases)
+[Install or upgrade](INSTALL.md) · [Checksums](packages/0.4.1/SHA256SUMS) · [Build from source](docs/development.md) · [Releases](https://github.com/y4ylop/Crust/releases)
+
+## New in 0.4.1
+
+Look for the Crust icon on new tabs, in Settings and beside built-in addresses. Private tabs have a purple mask on the icon. **Help → About Crust** shows the launcher version above the Firefox runtime details. Websites keep their own titles and icons.
+
+<img src="docs/private.png" width="550" alt="Private window with the masked Crust icon on the tab and start page">
 
 ## Find a tab or run a command
 
@@ -70,7 +76,9 @@ Crust starts in `personal`. Use **Crust profiles** in the Windows Start menu or 
 
 ## How it works
 
-The layout takes inspiration from [Helium](https://github.com/imputnet/helium). Firefox ESR provides the browser window, networking, rendering, tabs and extension support. You'll still see Firefox branding in the window and some system menus. Crust keeps its own copy and leaves existing Firefox profiles alone.
+The layout takes inspiration from [Helium](https://github.com/imputnet/helium). Firefox ESR provides the browser window, networking, rendering, tabs and extension support. Crust keeps its own copy and leaves existing Firefox profiles alone. Firefox still appears in runtime settings, Mozilla services and update notices. System tools and pinned shortcuts can also show the original Firefox name or icon.
+
+<img src="docs/about.png" width="480" alt="About Crust with separate launcher and Firefox runtime versions">
 
 The [Rust installer](src/install.rs) checks each download's size and SHA-256 digest. The [profile code](src/profile.rs) seeds preferences once. The [Home installer](src/home.rs) supplies the local UI for the two start pages. Firefox manages bookmarks. Crust saves pins and appearance in the active profile. Under **Commands → Crust updates**, check now or opt into daily notifications for new releases. Installation is manual.
 

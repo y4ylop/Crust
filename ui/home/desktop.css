@@ -46,6 +46,11 @@ kbd { font: 12px system-ui, sans-serif; border-radius: 6px; border: 1px solid va
 .lead { padding: 14px 17px; background: var(--quiet); border-radius: 12px; margin: 6px }
 .lead strong { font-size: 23px; font-weight: 650; letter-spacing: -.025em }
 .lead small { font-size: 13px; white-space: normal }
+.crust-version {
+  padding-inline-start: 77px;
+  background: var(--quiet) url("resource://crust-home/branding/crust.svg") no-repeat 16px center / 46px;
+}
+.crust-version:dir(rtl) { background-position: right 16px center }
 [role=alert] { color: var(--warm) }
 .meter { height: 5px; border-radius: 5px; background: var(--hair); overflow: hidden; margin: 5px 0 }
 .meter i { display: block; height: 100%; background: var(--warm) }

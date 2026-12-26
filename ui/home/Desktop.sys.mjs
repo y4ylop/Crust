@@ -531,7 +531,7 @@ class Desktop {
   updates() {
     const latest = prefs.getStringPref(releaseKey, "");
     const current = newer(latest, version);
-    const lead = this.element("div", undefined, "lead");
+    const lead = this.element("div", undefined, "lead crust-version");
     lead.append(this.element("strong", "Crust " + version));
     let status = "No recent check";
     if (latest) status = current ? "Version " + latest + " is available" : "No newer version found";
