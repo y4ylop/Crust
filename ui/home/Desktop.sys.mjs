@@ -5,16 +5,18 @@ import { newer, due, checkReleases } from "resource://crust-home/updates.mjs";
 import { desktop, version } from "resource://crust-home/Assets.sys.mjs";
 import {
   actions, choices, bindings, shortcut, matches, workspaceName,
-  sleepReason, intervals, breakdown,
+  sleepReason, sleepMinutes, defaultSleepMinutes, sessionGuard, intervals, breakdown,
 } from "resource://crust-home/commands.mjs";
 
 const html = "http://www.w3.org/1999/xhtml";
 const nameKey = "crust-workspace";
 const shortcutKey = "crust.commands.keys";
 const sleepKey = "crust.sleep.minutes";
+const leanKey = "crust.memory.lean";
 const controllers = new Map();
 const requestedNames = new WeakMap();
 const prefs = Services.prefs;
+const sleepDelay = () => sleepMinutes(prefs.getIntPref(sleepKey, defaultSleepMinutes));
 const keymap = () => bindings(prefs.getStringPref(shortcutKey, ""));
 const windows = () => [...controllers.keys()].filter(w => !w.closed && w.gBrowser);
 const count = n => n.toLocaleString();
@@ -85,9 +87,19 @@ class Desktop {
     this.fallback = "Main";
     for (let i = 2; taken.has(this.fallback); i++) this.fallback = "Window " + i;
     this.lastUsed = new WeakMap();
-    this.withForms = new WeakSet();
+    this.guards = new WeakMap();
     this.idleSince = Date.now();
-    this.tabs.tabContainer.addEventListener("TabSelect", event => {
+    const container = this.tabs.tabContainer;
+    container.addEventListener("TabOpen", event => this.lastUsed.set(event.target, Date.now()));
+    container.addEventListener("TabAttrModified", event => {
+      // After a call or a song, start a fresh grace period.
+      const changed = event.detail?.changed;
+      if (Array.isArray(changed) && changed.some(key => ["soundplaying", "sharing", "pictureinpicture"].includes(key))) {
+        this.lastUsed.set(event.target, Date.now());
+      }
+    });
+    container.addEventListener("TabSelect", event => {
+      this.guards.delete(event.target);
       if (event.detail?.previousTab) this.lastUsed.set(event.detail.previousTab, Date.now());
     });
     win.addEventListener("keydown", e => {
@@ -106,8 +118,8 @@ class Desktop {
     }, true);
     this.timer = win.setInterval(() => {
       check(win);
-      const minutes = prefs.getIntPref(sleepKey, 0);
-      if (minutes && intervals.includes(minutes)) this.sleep(minutes).catch(console.error);
+      const minutes = sleepDelay();
+      if (minutes) this.sleep(minutes).catch(console.error);
     }, 60000);
   }
 
@@ -439,10 +451,23 @@ class Desktop {
     this.doc.getElementById("nav-bar").append(this.exit);
   }
 
+  guardFor(tab) {
+    const guard = this.guards.get(tab);
+    if (guard && guard.id === tab.linkedBrowser?.browsingContext?.currentWindowGlobal?.innerWindowId) {
+      return guard.reason;
+    }
+    return "";
+  }
+
   reason(tab, minutes) {
     const browser = tab.linkedBrowser;
     if (!browser || tab.closing || !tab.isConnected) return "Closed";
     if (tab.hasAttribute("pending") || !browser.isConnected) return "Sleeping";
+    const lastUsed = Math.max(tab.lastAccessed, this.lastUsed.get(tab) || 0, this.idleSince);
+    if (minutes && Date.now() - lastUsed < minutes * 60000) return "Recently used";
+    // Do not serialize a protected tab's session again every minute.
+    // Selecting it clears the guard. Navigation replaces its window global.
+    if (minutes && this.guardFor(tab)) return "Protected";
     const context = browser.browsingContext;
     const page = context?.currentWindowGlobal;
     const uri = browser.currentURI;
@@ -452,12 +477,13 @@ class Desktop {
         pinned: tab.pinned, web: uri?.schemeIs("https") || uri?.schemeIs("http"),
         ready: page && browser.isRemoteBrowser && !tab.hasAttribute("busy"),
         protected: tab.undiscardable || tab.hidden || browser.hasBeforeUnload ||
-          this.tabs.getTabDialogBox(browser)._tabDialogManager._dialogs.length,
+          tab.hasAttribute("attention") || browser.hasAttribute("tabmodalPromptShowing") ||
+          browser.tabDialogBox?._tabDialogManager._dialogs.length,
         media: tab.soundPlaying || tab.pictureinpicture || tab.activeMediaBlocked ||
           context?.mediaController?.isPlaying || tab.hasAttribute("soundplaying"),
         sharing: tab.hasAttribute("sharing") || this.win.webrtcUI.browserHasStreams(browser) ||
           page?.hasActivePeerConnections(),
-        lastUsed: Math.max(tab.lastAccessed, this.lastUsed.get(tab) || 0, this.idleSince),
+        lastUsed,
       }, minutes);
     } catch { return "Protected"; }
   }
@@ -468,19 +494,26 @@ class Desktop {
     let total = 0;
     try {
       for (const tab of [...this.tabs.tabs]) {
-        if (this.win.closed || (minutes && prefs.getIntPref(sleepKey, 0) !== minutes)) break;
+        if (this.win.closed || (minutes && sleepDelay() !== minutes)) break;
         if (this.reason(tab, minutes)) continue;
         const page = tab.linkedBrowser.browsingContext.currentWindowGlobal;
         try {
-          await this.tabs.prepareDiscardBrowser(tab);
+          // ESR 115 lacks prepareDiscardBrowser. Use the same session flush
+          // directly on both engines and keep the tab on failure.
+          const { TabStateFlusher } = ChromeUtils.importESModule(
+            "resource:///modules/sessionstore/TabStateFlusher.sys.mjs"
+          );
+          if (await TabStateFlusher.flush(tab.linkedBrowser) === false) continue;
           // The user might have switched tabs or navigated during the flush.
+          if (this.win.closed || (minutes && sleepDelay() !== minutes)) break;
           if (this.reason(tab, minutes) || tab.linkedBrowser.browsingContext.currentWindowGlobal !== page) continue;
           const state = JSON.parse(this.win.SessionStore.getTabState(tab));
-          if (state.formdata || state.entries?.some(entry => entry.formdata)) {
-            this.withForms.add(tab);
+          const guard = sessionGuard(state, minutes > 0);
+          if (guard) {
+            this.guards.set(tab, { reason: guard, id: page.innerWindowId });
             continue;
           }
-          this.withForms.delete(tab);
+          this.guards.delete(tab);
           // Never force an unload. Firefox checks for pending dialogs and
           // beforeunload handlers again at the point of discard.
           if (this.tabs.discardBrowser(tab)) total++;
@@ -499,15 +532,20 @@ class Desktop {
     lead.append(this.element("strong", count(sleeping) + " of " + plural(tabs.length, "tab") + " asleep"),
       this.element("small", nameOf(this.win) + " · " + plural(candidates, "background tab") + " to check"));
     this.main.append(lead);
+    const lean = this.select("Process startup", [
+      ["lean", "Save memory"], ["normal", "Firefox defaults"],
+    ], prefs.getBoolPref(leanKey, true) ? "lean" : "normal");
+    lean.addEventListener("change", () => prefs.setBoolPref(leanKey, lean.value === "lean"));
+    this.main.append(this.element("p", "Save memory starts processes on demand and shares them across tabs from the same site. New tabs may open more slowly. Restart Crust to apply changes."));
     const interval = this.select("Sleep inactive tabs after", intervals.map(n =>
-      [n, n ? n + " minutes" : "Off"]), prefs.getIntPref(sleepKey, 0));
+      [n, n ? n + " minutes" : "Off"]), sleepDelay());
     interval.addEventListener("change", () => {
       const value = Number(interval.value);
       if (!intervals.includes(value)) return;
       prefs.setIntPref(sleepKey, value);
       for (const c of controllers.values()) c.idleSince = Date.now();
     });
-    this.main.append(this.element("p", "Automatic sleeping applies to all regular workspaces in this profile. Tabs reload when opened. Unsaved web app state can be lost. Pinned tabs stay awake."));
+    this.main.append(this.element("p", "Applies to all regular workspaces. Sleeping tabs reload when opened. Pin sites with unsaved work to keep them awake."));
     const now = this.button("Sleep background tabs", async () => {
       now.disabled = true;
       const n = await this.sleep(0);
@@ -520,8 +558,8 @@ class Desktop {
     this.footer.append(this.element("span", "This workspace only"), now);
     this.main.append(this.element("h3", "Tabs in this workspace"));
     for (const [i, tab] of tabs.entries()) {
-      const label = this.withForms.has(tab) ? "Form data detected" : "Check before sleeping";
-      this.row(tab.label || "Untitled", reasons[i] || label, () => {
+      const label = reasons[i] || this.guardFor(tab) || "Check before sleeping";
+      this.row(tab.label || "Untitled", label, () => {
         if (tab.isConnected && !tab.closing) { this.close(); this.tabs.selectedTab = tab; }
       });
     }

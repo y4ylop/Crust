@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  bindings, choices, defaults, shortcut, matches, workspaceName, sleepReason, intervals, breakdown,
+  bindings, choices, defaults, shortcut, matches, workspaceName, sleepReason, sleepMinutes, sessionGuard, intervals, breakdown,
 } from "../ui/home/commands.mjs";
 
 test("shortcut maps round-trip, support Off, and reject collisions or unexpected keys", () => {
@@ -66,4 +66,32 @@ test("privacy totals combine categories and omit invalid counters", () => {
     total: 13, rows: [["Tracking cookies", 9], ["Fingerprinters", 3], ["Other", 1]],
   });
   assert.deepEqual(breakdown([]), { total: 0, rows: [] });
+});
+
+test("sleep defaults to five minutes and keeps existing choices", () => {
+  assert.equal(sleepMinutes(), 5);
+  for (const minutes of [0, 5, 10, 15, 30, 60, 120]) assert.equal(sleepMinutes(minutes), minutes);
+  for (const invalid of [-1, 1, 7, "5", true, null, NaN, Infinity]) assert.equal(sleepMinutes(invalid), 0);
+});
+
+test("a tab needs a restorable web entry with no recorded draft", () => {
+  const visit = { url: "https://example.org/article", hasUserInteraction: false };
+  const state = { entries: [visit], index: 1 };
+  for (const automatic of [false, true]) {
+    assert.equal(sessionGuard(state, automatic), "");
+    for (const invalid of [null, {}, { ...state, index: 2 }, { ...state, formdata: {} },
+      { entries: [{ ...visit, formdata: {} }, visit], index: 2 },
+      ...[{ url: "about:config" }, { postdata_b64: "data" }, { postdata: "data" }]
+        .map(extra => ({ ...state, entries: [{ ...visit, ...extra }] }))]) {
+      assert.ok(sessionGuard(invalid, automatic));
+    }
+  }
+});
+
+test("automatic sleep skips interactions and unknown interaction state", () => {
+  for (const hasUserInteraction of [true, undefined]) {
+    const state = { index: 2, entries: [{}, { url: "http://example.org", hasUserInteraction }] };
+    assert.ok(sessionGuard(state, true));
+    assert.equal(sessionGuard(state, false), "");
+  }
 });

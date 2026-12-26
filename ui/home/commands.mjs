@@ -64,7 +64,26 @@ export function sleepReason(info, minutes, now = Date.now()) {
   return "";
 }
 
-export const intervals = [0, 30, 60, 120];
+export const intervals = [0, 5, 10, 15, 30, 60, 120];
+
+// An explicit Off in a pre-0.6 profile must survive the upgrade.
+export const defaultSleepMinutes = 5;
+export function sleepMinutes(value = defaultSleepMinutes) {
+  return intervals.includes(value) ? value : 0;
+}
+
+export function sessionGuard(state, automatic) {
+  if (!Array.isArray(state?.entries)) return "Session unavailable";
+  const active = state.entries[state.index - 1];
+  if (!active?.url || !/^https?:\/\//i.test(active.url)) return "Session unavailable";
+  if (state.formdata || state.entries.some(entry => entry.formdata)) return "Form data detected";
+  if (active.postdata_b64 || active.postdata) return "Form submission";
+  // Firefox does not store all edits in formdata (e.g. contenteditable).
+  // Leave interacted-with pages alone on automatic passes.
+  if (automatic && active.hasUserInteraction !== false) return "Page interaction";
+  return "";
+}
+
 export function breakdown(events) {
   const counts = new Map();
   for (const [category, count] of events) {

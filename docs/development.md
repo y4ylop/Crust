@@ -103,6 +103,10 @@ For the Windows archive test, set `CRUST_WIN_INSTALLER` to a local copy of the i
 cargo test --release --locked real_windows_archive -- --ignored
 ```
 
+### Memory checks
+
+Run the [Linux memory comparison](memory.md) when changing process or tab defaults. Use the same exact ESR build in each case. Test the startup switch after restarting the entire browser and repeat on an existing profile with its sleep timer set to Off. Check that private windows and separate sites keep their isolation. A page with a typed form, an active call or a leave warning should stay loaded. With no interaction, an ordinary background page should unload and restore on selection.
+
 ## Home page
 
 The Rust launcher embeds the files under [ui/home](../ui/home) and installs them through [src/home.rs](../src/home.rs). A local ESR AutoConfig file registers a window actor for the top-level home and new tab documents in marked Crust profiles. This is privileged browser integration. Review changes to the AutoConfig loader and actors carefully. Extension signing and browser sandbox preferences remain at Firefox's defaults.

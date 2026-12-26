@@ -6,19 +6,27 @@ Crust pairs a small Rust launcher with Firefox ESR. You get a compact toolbar, a
 
 ![Crust Home with the Tide wallpaper, a clock and four pinned sites](docs/home.png)
 
-## Try 0.5.0
+## Try 0.6.0
 
 | Desktop | Installer | Standalone |
 | --- | --- | --- |
-| Fedora Workstation x86-64 | [RPM](https://github.com/y4ylop/Crust/releases/download/v0.5.0/crust-browser-0.5.0-1.x86_64.rpm) | [Linux tarball](https://github.com/y4ylop/Crust/releases/download/v0.5.0/Crust-0.5.0-Linux-x86_64.tar.gz) |
-| macOS 10.13 or later | [Installation guide](INSTALL.md#macos) | [Universal ZIP for Intel and Apple silicon](https://github.com/y4ylop/Crust/releases/download/v0.5.0/Crust-0.5.0-macOS-Universal.zip) |
-| Windows 11 x64 | [Windows setup](https://github.com/y4ylop/Crust/releases/download/v0.5.0/Crust-0.5.0-Windows-x64-Setup.exe) | [Windows ZIP](https://github.com/y4ylop/Crust/releases/download/v0.5.0/Crust-0.5.0-Windows-x64.zip) |
+| Fedora Workstation x86-64 | [RPM](https://github.com/y4ylop/Crust/releases/download/v0.6.0/crust-browser-0.6.0-1.x86_64.rpm) | [Linux tarball](https://github.com/y4ylop/Crust/releases/download/v0.6.0/Crust-0.6.0-Linux-x86_64.tar.gz) |
+| macOS 10.13 or later | [Installation guide](INSTALL.md#macos) | [Universal ZIP for Intel and Apple silicon](https://github.com/y4ylop/Crust/releases/download/v0.6.0/Crust-0.6.0-macOS-Universal.zip) |
+| Windows 11 x64 | [Windows setup](https://github.com/y4ylop/Crust/releases/download/v0.6.0/Crust-0.6.0-Windows-x64-Setup.exe) | [Windows ZIP](https://github.com/y4ylop/Crust/releases/download/v0.6.0/Crust-0.6.0-Windows-x64.zip) |
 
-On Fedora, open a terminal in the download folder and run `sudo dnf install ./crust-browser-0.5.0-1.x86_64.rpm`. On Windows, run the installer for your account. On a Mac, unzip the download and move **Crust.app** to Applications. Open **Crust** from the applications menu. First launch downloads a separate Firefox runtime and the extensions you choose from Mozilla. Allow up to 190 MB on a Mac or 125 MB on Windows and Linux with both selected.
+On Fedora, open a terminal in the download folder and run `sudo dnf install ./crust-browser-0.6.0-1.x86_64.rpm`. On Windows, run the installer for your account. On a Mac, unzip the download and move **Crust.app** to Applications. Open **Crust** from the applications menu. First launch downloads a separate Firefox runtime and the extensions you choose from Mozilla. Allow up to 190 MB on a Mac or 125 MB on Windows and Linux with both selected.
 
-**Prerelease.** The Mac app has an ad hoc signature and no Apple notarization. Gatekeeper may block it. The Windows and Linux packages are unsigned. Both ESR generations were tested headlessly on Debian. The [Intel Mac check](https://github.com/y4ylop/Crust/actions/runs/51964327909) on macOS 26.7.3 verified the app signature and tested a fresh headless profile with both extensions. Interactive desktop testing is pending.
+**Prerelease.** The Mac app has an ad hoc signature and no Apple notarization. Gatekeeper may block it. The Windows and Linux packages are unsigned. Both ESR generations were tested headlessly on Debian. The [Mac checks](https://github.com/y4ylop/Crust/actions/workflows/macos.yml) exercise the packaged launcher on hosted machines. Interactive desktop testing is pending.
 
-[Install or upgrade](INSTALL.md) · [Checksums](packages/0.5.0/SHA256SUMS) · [Build from source](docs/development.md) · [Releases](https://github.com/y4ylop/Crust/releases)
+[Install or upgrade](INSTALL.md) · [Checksums](packages/0.6.0/SHA256SUMS) · [Build from source](docs/development.md) · [Releases](https://github.com/y4ylop/Crust/releases)
+
+## Memory use
+
+Crust starts web processes when you need them, skips the hidden new tab and uses fewer processes when several tabs share a site. Site isolation stays on. Opening a new site may take a little longer.
+
+After five idle minutes, eligible background tabs go to sleep. They stay in the tab bar and reload when selected. **Pin pages with unsaved work** to keep them awake. Press **Alt+Shift+M** or open **Commands → Sleeping tabs** to change the timer or turn it off. Crust keeps your previous timer choice.
+
+[Memory measurements and test instructions](docs/memory.md) · [Which tabs stay awake](docs/home.md#sleeping-tabs)
 
 ## Mac preview
 
@@ -43,7 +51,7 @@ Press **Ctrl+Shift+Space** in a regular window, or click **Commands** on Home. T
 | Alt+Shift+W | Create, rename or switch workspaces. Move a regular web tab to another open workspace. |
 | Alt+Shift+N | Cycle through workspaces. |
 | Alt+Shift+F | Hide tabs, bookmarks bar and sidebar for focused reading. Press Esc to return. |
-| Alt+Shift+M | See which tabs are asleep and choose an inactivity timer. Automatic sleeping starts off. |
+| Alt+Shift+M | See sleeping tabs, change the five-minute timer and choose how processes start. |
 | Alt+Shift+P | See a seven-day summary of Firefox protection events. |
 
 Each workspace is a named window in the current profile. Logins and bookmarks stay shared. Turn on session restore to reopen workspaces together. To separate accounts, use profiles. Private windows stay out of Commands.

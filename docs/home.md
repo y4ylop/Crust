@@ -25,9 +25,14 @@ Choose **Commands → Keyboard shortcuts** to reassign or disable the six Crust 
 
 ### Sleeping tabs
 
-Press **Alt+Shift+M** to see tab status. **Sleep background tabs** checks the current workspace. For automatic sleeping, select 30, 60 or 120 minutes. This timer starts off, applies to all regular workspaces in the profile and restarts when you change the interval or reopen the browser.
+Open **Commands → Sleeping tabs** or press **Alt+Shift+M**. The two settings work independently.
 
-Sleeping tabs reload when selected. Crust skips pinned, selected and split tabs, pages with active media or calls it can detect, and pages with unload warnings or saved form data. Some web apps keep unsaved work only in memory. Pin those tabs or leave automatic sleeping off.
+- **Process startup** defaults to **Save memory**. Crust skips the hidden new tab and starts web processes on demand. It limits the ordinary process pool for each isolated site to two when Firefox's default is higher. Opening a new site may take longer, and busy tabs on the same site can compete with each other. Choose **Firefox defaults** and restart Crust to undo these changes.
+- **Sleep inactive tabs after** defaults to **5 minutes** across regular workspaces. Choose 5, 10, 15, 30, 60 or 120 minutes, or **Off**. Crust preserves a previously saved choice, including Off. It checks once a minute, so allow up to an extra minute. Changing the timer or restarting the browser gives every tab a fresh interval.
+
+Sleeping tabs keep their place in the tab bar and reload when selected. Crust skips private windows, pinned tabs, selected tabs, split views, active media and calls it can detect, loading pages, dialogs, unload warnings and saved form data. Automatic checks also skip pages where Firefox has recorded an interaction. **Sleep background tabs** checks this workspace immediately and allows previously interacted-with pages to sleep after the other checks pass.
+
+A site may keep unsaved work in memory without reporting it to Firefox. Pin ongoing work or turn the timer off. Save edits before using the manual button. See the memory test in the repository for what changes with different workloads.
 
 ### Privacy dashboard
 
