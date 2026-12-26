@@ -2,6 +2,39 @@
 
 Press **Ctrl+T** in a regular Crust window. A new profile opens on Dunes with an empty row. You choose every site in that row. Private windows keep Firefox's private start page.
 
+## Commands and workspaces
+
+Choose **Commands** on Home or press **Ctrl+Shift+Space** in any regular browser window. Search for a command, tab title, site host or workspace. Type multiple words to narrow the results. Use ↑ and ↓ to move, Enter to open and Esc to close. The palette displays up to 100 matches and searches locally.
+
+### Workspaces
+
+1. Press **Alt+Shift+W**, enter a name like Study and choose **Rename current**.
+2. Enter another name, such as Personal, and choose **Create**. A new window opens with its own tabs. **Alt+Shift+N** cycles through the open workspaces.
+3. To move the current web page, open Workspaces from that tab and choose **Move tab** next to the destination. This appears for a single unpinned HTTP or HTTPS tab outside a group or split view, with at least one other visible tab left in the source window.
+4. For session restore, choose **Customize → Crust settings & backups → Open previous tabs at startup**. Quit the browser with the workspaces open. Firefox restores the names with the windows. Closing a workspace individually closes that window. Use Firefox's recently closed windows list to recover it when available.
+
+Workspaces share cookies, logins, history, extensions and Home settings within a profile. Use a separate profile for separate accounts. Private windows are excluded from these tools.
+
+### Shortcuts and focus
+
+Choose **Commands → Keyboard shortcuts** to reassign or disable the six Crust shortcuts. Pick from the available key combinations. To reuse one, first set its current action to **Off**. **Reset shortcuts** restores the defaults. These preferences apply to the current profile. If your desktop intercepts a shortcut, use the Commands button and pick another.
+
+**Alt+Shift+F** toggles focus mode in the current window. It hides the tab strip, bookmarks bar and sidebar while keeping the address bar and site controls accessible. Press Esc or choose **Exit focus** to restore the layout.
+
+### Sleeping tabs
+
+Press **Alt+Shift+M** to see tab status. **Sleep background tabs** checks the current workspace. For automatic sleeping, select 30, 60 or 120 minutes. This timer starts off, applies to all regular workspaces in the profile and restarts when you change the interval or reopen the browser.
+
+Sleeping tabs reload when selected. Crust skips pinned, selected and split tabs, pages with active media or calls it can detect, and pages with unload warnings or saved form data. Some web apps keep unsaved work only in memory. Pin those tabs or leave automatic sleeping off.
+
+### Privacy dashboard
+
+**Alt+Shift+P** shows protection events recorded by Firefox for the last seven UTC dates, including today. Counts combine all regular workspaces in the current profile. They count events, so several may come from a single site. Check uBlock Origin's popup for its own statistics. The dashboard reads Firefox's local totals and displays the current tracking protection and HTTPS-Only settings.
+
+### Crust updates
+
+Choose **Commands → Crust updates → Check now** to look for a newer numbered release, including previews. **Daily** opts this profile into automatic notifications. The check asks GitHub for the project's public releases without cookies or a referrer. It sends no tab titles, URLs or workspace names. **Open releases** takes you to the project's download page. You choose which update to install.
+
 ## Sites and folders
 
 Select **Add site** and enter a web address. You can leave the name empty to use the host name. Select **Also bookmark this site** to save a copy in the bookmarks toolbar. A site without a cached icon gets a letter tile.

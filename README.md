@@ -4,20 +4,38 @@
 
 Crust pairs a small Rust launcher with Firefox ESR. You get a compact toolbar, a home page you can build yourself and separate profiles for work and personal browsing. Full [uBlock Origin](https://addons.mozilla.org/firefox/addon/ublock-origin/) and [Bitwarden](https://addons.mozilla.org/firefox/addon/bitwarden-password-manager/) are selected by default.
 
-![Crust Home with the Tide wallpaper, a clock and a folder of pinned sites](docs/home.png)
+![Crust Home with the Tide wallpaper, a clock and four pinned sites](docs/home.png)
 
-## Try 0.3.0
+## Try 0.4.0
 
 | Desktop | Installer | Standalone |
 | --- | --- | --- |
-| Fedora Workstation x86-64 | [RPM](https://github.com/y4ylop/Crust/releases/download/v0.3.0/crust-browser-0.3.0-1.x86_64.rpm) | [Linux tarball](https://github.com/y4ylop/Crust/releases/download/v0.3.0/Crust-0.3.0-Linux-x86_64.tar.gz) |
-| Windows 11 x64 | [Windows setup](https://github.com/y4ylop/Crust/releases/download/v0.3.0/Crust-0.3.0-Windows-x64-Setup.exe) | [Windows ZIP](https://github.com/y4ylop/Crust/releases/download/v0.3.0/Crust-0.3.0-Windows-x64.zip) |
+| Fedora Workstation x86-64 | [RPM](https://github.com/y4ylop/Crust/releases/download/v0.4.0/crust-browser-0.4.0-1.x86_64.rpm) | [Linux tarball](https://github.com/y4ylop/Crust/releases/download/v0.4.0/Crust-0.4.0-Linux-x86_64.tar.gz) |
+| Windows 11 x64 | [Windows setup](https://github.com/y4ylop/Crust/releases/download/v0.4.0/Crust-0.4.0-Windows-x64-Setup.exe) | [Windows ZIP](https://github.com/y4ylop/Crust/releases/download/v0.4.0/Crust-0.4.0-Windows-x64.zip) |
 
-On Fedora, open a terminal in the download folder and run `sudo dnf install ./crust-browser-0.3.0-1.x86_64.rpm`. On Windows, run the installer for your account. Open **Crust** from the applications menu. First launch downloads a separate Firefox runtime and the extensions you choose from Mozilla. Allow about 125 MB with both selected.
+On Fedora, open a terminal in the download folder and run `sudo dnf install ./crust-browser-0.4.0-1.x86_64.rpm`. On Windows, run the installer for your account. Open **Crust** from the applications menu. First launch downloads a separate Firefox runtime and the extensions you choose from Mozilla. Allow about 125 MB with both selected.
 
 **Prerelease.** The packages are unsigned. The Linux launcher and Home controls were tested in headless Firefox on Debian. Windows was cross-compiled. Desktop testing on Fedora and Windows 11 is still pending.
 
-[Install or upgrade](INSTALL.md) · [Checksums](packages/0.3.0/SHA256SUMS) · [Build from source](docs/development.md) · [Releases](https://github.com/y4ylop/Crust/releases)
+[Install or upgrade](INSTALL.md) · [Checksums](packages/0.4.0/SHA256SUMS) · [Build from source](docs/development.md) · [Releases](https://github.com/y4ylop/Crust/releases)
+
+## Find a tab or run a command
+
+Press **Ctrl+Shift+Space** in a regular window, or click **Commands** on Home. Type part of a site, tab title, workspace name or command. Select a result with the arrow keys and press Enter.
+
+<img src="docs/commands.png" width="460" alt="Crust command palette with workspace, focus, sleep and privacy controls">
+
+| Default shortcut | Action |
+| --- | --- |
+| Alt+Shift+W | Create, rename or switch workspaces. Move a regular web tab to another open workspace. |
+| Alt+Shift+N | Cycle through workspaces. |
+| Alt+Shift+F | Hide tabs, bookmarks bar and sidebar for focused reading. Press Esc to return. |
+| Alt+Shift+M | See which tabs are asleep and choose an inactivity timer. Automatic sleeping starts off. |
+| Alt+Shift+P | See a seven-day summary of Firefox protection events. |
+
+Each workspace is a named window in the current profile. Logins and bookmarks stay shared. Turn on session restore to reopen workspaces together. To separate accounts, use profiles. Private windows stay out of Commands.
+
+Change or disable any Crust shortcut under **Commands → Keyboard shortcuts**. See the [guide to workspaces and commands](docs/home.md#commands-and-workspaces) for details.
 
 ## Bring your browser with you
 
@@ -30,7 +48,7 @@ Open a regular tab with **Ctrl+T**. Choose **Get started** on a fresh profile or
 
 ![Crust settings on a new tab](docs/settings.png)
 
-## Set up a workspace
+## Pin sites and open them together
 
 Choose **Add site** or pin a link from **Bookmarks**. Drag one tile onto another to create a folder. Drop it near an edge to reorder. Open a folder to launch the whole set as a named tab group. A folder with two sites can open them side by side.
 
@@ -54,7 +72,7 @@ Crust starts in `personal`. Use **Crust profiles** in the Windows Start menu or 
 
 The layout takes inspiration from [Helium](https://github.com/imputnet/helium). Firefox ESR provides the browser window, networking, rendering, tabs and extension support. You'll still see Firefox branding in the window and some system menus. Crust keeps its own copy and leaves existing Firefox profiles alone.
 
-The [Rust installer](src/install.rs) checks each download's size and SHA-256 digest. The [profile code](src/profile.rs) seeds preferences once. The [Home installer](src/home.rs) supplies the local UI for the two start pages. Firefox manages bookmarks. Crust saves pins and appearance in the active profile. Crust launcher updates are manual.
+The [Rust installer](src/install.rs) checks each download's size and SHA-256 digest. The [profile code](src/profile.rs) seeds preferences once. The [Home installer](src/home.rs) supplies the local UI for the two start pages. Firefox manages bookmarks. Crust saves pins and appearance in the active profile. Under **Commands → Crust updates**, check now or opt into daily notifications for new releases. Installation is manual.
 
 ## License
 

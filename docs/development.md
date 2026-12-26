@@ -81,12 +81,23 @@ The parent checks the document and private browsing state, talks to Places and w
 Run the pure model tests with Node.js 22 or newer. Node is only a test dependency.
 
 ```sh
-node --test tests/home.mjs
+node --test tests/*.mjs
 ```
 
 For every ESR update, check startup and Ctrl+T with a fresh profile and an upgraded one. Use actual pointer input to group and reorder pins. Change a background with two tabs open, save a bookmark, unpin it and restart. Confirm the bookmark remains. Switch the OS theme in both directions and check the selected tab and wallpaper. Check that private windows keep their own start page. Test the file picker, custom CSS reset and bookmark manager on each desktop. These checks cover browser interfaces that can change between ESR releases.
 
 Test a theme transfer between two profiles with different pins. Reset and undo, then import a Home backup. Confirm that opening a two-link folder creates a named group or a split view, and that closing it preserves the folder. Try a launch with `--extensions none` in a fresh data directory. Check that new profiles retain Firefox password prompts.
+
+## Desktop integration
+
+[Desktop.sys.mjs](../ui/home/Desktop.sys.mjs) attaches a controller to each normal browser window on delayed startup. Workspace names use Firefox session store window values. Commands and tab search run in the parent process. Home can request a fixed set of panels from its selected tab. It cannot supply tab objects or arbitrary command names to execute. The [command model](../ui/home/commands.mjs) and [release checks](../ui/home/updates.mjs) have separate Node tests.
+
+When testing an ESR change, use a clean test profile and check the following.
+
+- Create two named windows. Open a private window and confirm it stays out of search. With session restore on, quit and check both names after restart.
+- Move a local HTTP tab with a form between windows. Check that the typed text survives. Try focus mode with horizontal and vertical tabs and check that Esc restores the original layout.
+- Use a pinned page, a form with unsaved data, a page with a leave warning and an idle web tab. Sleep background tabs and confirm only the idle page unloads. Select it and verify the reload.
+- Check the privacy panel with an empty profile and a populated one. Compare daily counts to Firefox protections. Verify that no update request goes out until the user opts in or selects **Check now**.
 
 ## Changing the defaults
 

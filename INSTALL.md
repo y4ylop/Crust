@@ -1,31 +1,31 @@
-# Installing Crust 0.3.0
+# Installing Crust 0.4.0
 
-Choose [Fedora Workstation](#fedora-workstation) or [Windows 11](#windows-11). All four downloads target 64-bit Intel and AMD machines. The [prerelease](https://github.com/y4ylop/Crust/releases/tag/v0.3.0) includes unsigned packages and [SHA-256 checksums](packages/0.3.0/SHA256SUMS). Compare the hash for your file before installing. A checksum can detect file changes. It does not verify the publisher.
+Choose [Fedora Workstation](#fedora-workstation) or [Windows 11](#windows-11). All four downloads target 64-bit Intel and AMD machines. The [prerelease](https://github.com/y4ylop/Crust/releases/tag/v0.4.0) includes unsigned packages and [SHA-256 checksums](packages/0.4.0/SHA256SUMS). Compare the hash for your file before installing. A checksum can detect file changes. It does not verify the publisher.
 
-## Upgrading from 0.1 or 0.2
+## Upgrading from 0.1, 0.2 or 0.3
 
 Close all Crust windows. Install the RPM or Windows setup, or extract the standalone archive in a fresh folder. Launch the new copy as the same user with the same profile name. Keep the existing data directory. You can back it up with Crust closed before upgrading.
 
-The launcher refreshes its Home files and keeps existing profiles, extensions and settings. It replaces the original 0.1.0 browser stylesheet only if the file is unchanged. If you edited that stylesheet, merge the [tab and address bar rules](ui/userChrome.css) to enable accent matching on the frame. Existing profiles go straight to Home. Open **Ctrl+T → Customize → Crust settings & backups**.
+The launcher refreshes its Home files and keeps existing profiles, extensions and settings. It replaces the original 0.1.0 browser stylesheet only if the file is unchanged. If you edited that stylesheet, merge the [tab and address bar rules](ui/userChrome.css) to enable accent matching on the frame. Open a regular tab with **Ctrl+T**. Look for **Commands** in the top left, or press **Ctrl+Shift+Space**. See [workspaces and shortcuts](docs/home.md#commands-and-workspaces).
 
 ## Fedora Workstation
 
-Download the [Fedora RPM](https://github.com/y4ylop/Crust/releases/download/v0.3.0/crust-browser-0.3.0-1.x86_64.rpm). Open a terminal in the download folder.
+Download the [Fedora RPM](https://github.com/y4ylop/Crust/releases/download/v0.4.0/crust-browser-0.4.0-1.x86_64.rpm). Open a terminal in the download folder.
 
 ```sh
-sha256sum crust-browser-0.3.0-1.x86_64.rpm
-sudo dnf install ./crust-browser-0.3.0-1.x86_64.rpm
+sha256sum crust-browser-0.4.0-1.x86_64.rpm
+sudo dnf install ./crust-browser-0.4.0-1.x86_64.rpm
 ```
 
 Start **Crust** from the applications menu or run `crust` as your regular user. Use `crust --choose` to pick or create a profile. The RPM registers Crust as a handler for HTTP and HTTPS. To use it for links from other apps, select Crust under your desktop's **Default Applications → Web**. Desktop links open in the personal profile.
 
 ### Without an RPM
 
-Download the [Linux tarball](https://github.com/y4ylop/Crust/releases/download/v0.3.0/Crust-0.3.0-Linux-x86_64.tar.gz). The launcher needs glibc 2.39 or newer, curl, GNU tar, xz and Firefox's desktop libraries including GTK 3, libX11, libXt and D-Bus. Install Zenity for graphical setup and the profile chooser.
+Download the [Linux tarball](https://github.com/y4ylop/Crust/releases/download/v0.4.0/Crust-0.4.0-Linux-x86_64.tar.gz). The launcher needs glibc 2.39 or newer, curl, GNU tar, xz and Firefox's desktop libraries including GTK 3, libX11, libXt and D-Bus. Install Zenity for graphical setup and the profile chooser.
 
 ```sh
-sha256sum Crust-0.3.0-Linux-x86_64.tar.gz
-tar -xzf Crust-0.3.0-Linux-x86_64.tar.gz
+sha256sum Crust-0.4.0-Linux-x86_64.tar.gz
+tar -xzf Crust-0.4.0-Linux-x86_64.tar.gz
 cd Crust-Linux
 ./crust
 ```
@@ -34,15 +34,15 @@ For a user-only applications menu entry, run `./install-user.sh` in that folder.
 
 ## Windows 11
 
-Download [Windows setup](https://github.com/y4ylop/Crust/releases/download/v0.3.0/Crust-0.3.0-Windows-x64-Setup.exe). Check the hash in PowerShell from the download folder.
+Download [Windows setup](https://github.com/y4ylop/Crust/releases/download/v0.4.0/Crust-0.4.0-Windows-x64-Setup.exe). Check the hash in PowerShell from the download folder.
 
 ```powershell
-Get-FileHash .\Crust-0.3.0-Windows-x64-Setup.exe -Algorithm SHA256
+Get-FileHash .\Crust-0.4.0-Windows-x64-Setup.exe -Algorithm SHA256
 ```
 
 Run the installer. It installs under `%LOCALAPPDATA%\Programs\Crust` for your account and creates Start menu shortcuts. The desktop shortcut is optional. To open web links with Crust, choose **Settings → Apps → Default apps → Crust** and assign HTTP and HTTPS. The installer leaves your existing default in place until you change it.
 
-For standalone use, download the [Windows ZIP](https://github.com/y4ylop/Crust/releases/download/v0.3.0/Crust-0.3.0-Windows-x64.zip), check its hash, use **Extract All** and launch `Crust.exe`. This skips desktop registration. Both builds use Windows' built-in `curl.exe`. They are unsigned. Keep Windows protections enabled. You can also [build from source](docs/development.md#windows).
+For standalone use, download the [Windows ZIP](https://github.com/y4ylop/Crust/releases/download/v0.4.0/Crust-0.4.0-Windows-x64.zip), check its hash, use **Extract All** and launch `Crust.exe`. This skips desktop registration. Both builds use Windows' built-in `curl.exe`. They are unsigned. Keep Windows protections enabled. You can also [build from source](docs/development.md#windows).
 
 ## First launch
 
@@ -67,7 +67,9 @@ Close the browser and run `crust --check`, `./crust --check` or `.\Crust.exe --c
 
 The `runtime` folder holds Firefox. Each directory under `profiles` holds one profile, including history, bookmarks and extension data. **Back up Home** saves only your Home layout and appearance.
 
-Check **Help → About Firefox** for browser updates and `about:addons` for extension updates. For Crust launcher updates use **Crust settings → Crust releases** and install the next build manually.
+Check **Help → About Firefox** for browser updates and `about:addons` for extension updates. Open **Commands → Crust updates** to check the public GitHub releases or opt into a daily check. Crust includes numbered prereleases. Automatic checks start off. With daily checks on, a regular window checks at most once every 24 hours and Home adds an **Update** badge when a newer build is available. Check now works on demand.
+
+Use **Open releases** and install the downloaded update manually. For an existing Fedora RPM installation, download the newer RPM, verify its checksum, close Crust and use `sudo dnf upgrade ./crust-browser-0.4.0-1.x86_64.rpm` when upgrading to this release. If a check fails, open [Releases](https://github.com/y4ylop/Crust/releases) directly. Leave certificate verification enabled.
 
 ## Troubleshooting
 
@@ -76,7 +78,7 @@ Check **Help → About Firefox** for browser updates and `about:addons` for exte
 | Setup reports a download or verification error | Check your connection and retry. If verification keeps failing, check for a newer Crust build. Keep the integrity checks on. |
 | Incomplete runtime | Close Crust, rename `runtime` to `runtime-old` in the data directory and reopen Crust. Leave `profiles` in place. |
 | Missing extension | Confirm the profile and check `about:addons`. Use `--profile trial` to compare a fresh profile. |
-| Missing Home controls | Launch the 0.3.0 executable. Select Firefox Home for both windows and new tabs in Firefox settings. See [Home recovery](docs/home.md#saved-data) if the layout is damaged. |
+| Missing Home controls | Launch the 0.4.0 executable. Select Firefox Home for both windows and new tabs in Firefox settings. See [Home recovery](docs/home.md#saved-data) if the layout is damaged. |
 | Toolbar looks wrong after a Firefox update | Close Crust and temporarily rename `userChrome.css` in the profile's `chrome` folder. Try `userContent.css` if the new tab page is affected. |
 
 ## Uninstall

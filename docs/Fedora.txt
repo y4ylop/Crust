@@ -1,4 +1,4 @@
-CRUST   /   0.3.0 preview   /   Linux x86-64
+CRUST   /   0.4.0 preview   /   Linux x86-64
 
 If you installed the RPM, open Crust from the applications menu or run
 crust in a terminal. Use crust --choose to pick or create a profile.
@@ -17,6 +17,11 @@ ublock, bitwarden or none.
 Crust downloads Firefox ESR and your selected add-ons from Mozilla.
 Allow about 119 MB with both. Open Ctrl+Shift+A to check activation and
 private browsing access. Check each toolbar popup before signing in.
+
+Press Ctrl+Shift+Space to find tabs or commands. Alt+Shift+W opens
+workspaces. Use Alt+Shift+F for focus mode and Esc to leave it. Choose
+Keyboard shortcuts in Commands to change these keys. Automatic sleeping
+and daily update checks are optional. Install Crust updates manually.
 
 Press Ctrl+T and choose Get started or Customize > Crust settings &
 backups. Import browser data, enable vertical tabs, or back up your home
