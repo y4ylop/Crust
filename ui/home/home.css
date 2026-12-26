@@ -35,6 +35,7 @@ svg { width: 18px; height: 18px; stroke-width: 1.8; stroke: currentColor; fill: 
   right: clamp(12px, 2vw, 30px); display: flex; align-items: center; gap: 8px;
   padding: 10px 16px; border-radius: 24px; font-size: 13px; font-weight: 550;
 }
+#commands { top: 22px; right: auto; left: clamp(12px, 2vw, 30px) }
 #bookmarks { top: 22px }
 #customize { bottom: 22px }
 #page.clean .corner:not(:hover,:focus-visible) { opacity: .28 }
@@ -113,3 +114,5 @@ output { bottom: 16px; left: 50%; transform: translateX(-50%); max-width: calc(1
   input[type=checkbox] { appearance: auto }
   input[type=checkbox]::before { content: none }
 }
+#updateBadge { color: var(--accent); font-size: 12px; font-weight: 650 }
+@media(max-width: 400px) { .corner { gap: 4px; padding: 8px } }

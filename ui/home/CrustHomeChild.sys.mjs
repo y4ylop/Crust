@@ -151,6 +151,7 @@ export class CrustHomeChild extends JSWindowActorChild {
   }
 
   receiveMessage({ name, data }) {
+    if (name === "UpdateBadge" && this.root) this.$("#updateBadge").hidden = !data;
     if (name === "Dismiss" && this.root) this.$("#welcome").hidden = true;
     if (name !== "Changed" || !this.root || data.revision <= this.revision) return;
     if (data.revision !== this.revision + 1) {
@@ -160,12 +161,13 @@ export class CrustHomeChild extends JSWindowActorChild {
     this.update({ state: { ...this.state, ...data.patch }, revision: data.revision });
   }
 
-  update({ state, revision, bar, welcome }) {
+  update({ state, revision, bar, welcome, updateAvailable }) {
     if (revision < this.revision) return;
     const first = !this.state;
     const changed = first || this.state.tiles !== state.tiles;
     this.revision = revision;
     this.state = state;
+    if (updateAvailable !== undefined) this.$("#updateBadge").hidden = !updateAvailable;
     if (first) this.$("#welcome").hidden = !welcome;
     if (bar) this.$("#bar").value = bar;
     if (first || this.$("#css").value === this.lastCSS) {
@@ -211,6 +213,11 @@ export class CrustHomeChild extends JSWindowActorChild {
   }
 
   bindBrowser() {
+    for (const button of this.root.querySelectorAll("[data-panel]")) {
+      this.on(button, async () => {
+        if (!await this.sendQuery("Panel", button.dataset.panel)) this.notify("Open a regular Crust window to use Commands.");
+      });
+    }
     const dismiss = () => {
       this.$("#welcome").hidden = true;
       return this.sendQuery("Dismiss");

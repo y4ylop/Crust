@@ -1,6 +1,8 @@
 import { PlacesUtils } from "resource://gre/modules/PlacesUtils.sys.mjs";
 import { PrivateBrowsingUtils } from "resource://gre/modules/PrivateBrowsingUtils.sys.mjs";
 import { initial, validate, webURL, accent } from "resource://crust-home/model.mjs";
+import { version } from "resource://crust-home/Assets.sys.mjs";
+import { newer } from "resource://crust-home/updates.mjs";
 
 const toolbarPref = "browser.toolbars.bookmarks.visibility";
 const settings = PathUtils.join(PathUtils.profileDir, "crust-home.json");
@@ -33,14 +35,28 @@ function updateAccent(win) {
 
 export async function watchWindow(win) {
   if (PrivateBrowsingUtils.isWindowPrivate(win)) return;
+  try {
+    const { attach } = ChromeUtils.importESModule("resource://crust-home/Desktop.sys.mjs");
+    attach(win);
+  } catch (error) { console.error("Crust controls unavailable", error); }
   win.matchMedia("(prefers-color-scheme: dark)")
     .addEventListener("change", () => updateAccent(win));
   await load();
   updateAccent(win);
 }
 
+const latestKey = "crust.updates.latest";
+const available = () => newer(prefs.getStringPref(latestKey, ""), version);
+prefs.addObserver(latestKey, () => {
+  for (const page of pages) if (page.allowed()) page.sendAsyncMessage("UpdateBadge", available());
+});
+
 function snapshot() {
-  return { state: current, revision, welcome: prefs.getBoolPref(welcomePref, false), bar: Services.prefs.getCharPref(toolbarPref, "never") };
+  return {
+    state: current, revision, updateAvailable: available(),
+    welcome: prefs.getBoolPref(welcomePref, false),
+    bar: prefs.getCharPref(toolbarPref, "never"),
+  };
 }
 
 async function save(data) {
@@ -119,6 +135,13 @@ export class CrustHomeParent extends JSWindowActorParent {
         return true;
       case "Previous":
         return validate(await IOUtils.readJSON(previous));
+      case "Panel": {
+        const context = this.browsingContext;
+        const win = context.topChromeWindow;
+        if (win.gBrowser.selectedBrowser !== context.embedderElement) return false;
+        const { openPanel } = ChromeUtils.importESModule("resource://crust-home/Desktop.sys.mjs");
+        return openPanel(win, data);
+      }
       case "Browser":
         return {
           session: prefs.getIntPref("browser.startup.page", 1) === 3,
@@ -184,7 +207,6 @@ export class CrustHomeParent extends JSWindowActorParent {
           case "general": win.openPreferences("paneGeneral"); break;
           case "sync": win.openPreferences("paneSync"); break;
           case "addons": win.openTrustedLinkIn("about:addons", "tab"); break;
-          case "releases": win.openWebLinkIn("https://github.com/y4ylop/Crust/releases", "tab"); break;
           default: throw new Error("Unknown settings page");
         }
         return true;

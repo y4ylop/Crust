@@ -1,0 +1,69 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  bindings, choices, defaults, shortcut, matches, workspaceName, sleepReason, intervals, breakdown,
+} from "../ui/home/commands.mjs";
+
+test("shortcut maps round-trip, support Off, and reject collisions or unexpected keys", () => {
+  const custom = { ...defaults, commands: "Alt+Shift+J", spaces: "", privacy: "" };
+  assert.deepEqual(bindings(JSON.stringify(custom)), custom);
+  for (const value of ["", "null", "[]", "{", JSON.stringify({ ...custom, next: custom.focus }),
+    JSON.stringify({ ...custom, commands: "Ctrl+W" })]) {
+    assert.deepEqual(bindings(value), defaults);
+  }
+  assert.equal(new Set(choices).size, choices.length);
+  assert.deepEqual(bindings(JSON.stringify({ ...defaults, open: "Alt+Shift+K" })), defaults);
+});
+
+test("keyboard shortcuts respect composition, modifier combinations and disabled actions", () => {
+  const space = { code: "Space", shiftKey: true, ctrlKey: true, altKey: false };
+  const focus = { ...space, code: "KeyF", ctrlKey: false, altKey: true };
+  assert.equal(shortcut(space, defaults), "commands");
+  assert.equal(shortcut(focus, defaults), "focus");
+  assert.equal(shortcut(focus, { ...defaults, focus: "" }), undefined);
+  for (const other of [{ isComposing: true }, { repeat: true }, { metaKey: true },
+    { defaultPrevented: true }, { altKey: true }, { ctrlKey: false }, { shiftKey: false },
+    { getModifierState: () => true }, { code: "KeyW" }]) {
+    assert.equal(shortcut({ ...space, ...other }, defaults), undefined);
+  }
+});
+
+test("workspace names allow multiple scripts but reject control characters", () => {
+  assert.equal(workspaceName("  Read    later "), "Read later");
+  assert.equal(workspaceName("الدراسة"), "الدراسة");
+  for (const name of ["  ", "a\nb", "test\u202e", 1]) assert.equal(workspaceName(name), "");
+  assert.equal(workspaceName("X".repeat(80)).length, 48);
+});
+
+test("search matches all words across labels, host names and workspace names", () => {
+  const rows = [{ title: "Read this", detail: "Study · docs.rs", tags: "tab" },
+    { title: "Sleeping tabs", tags: "memory" }];
+  assert.deepEqual(matches(rows, "   "), rows);
+  assert.deepEqual(matches(rows, " DOCS  study "), [rows[0]]);
+  assert.deepEqual(matches(rows, "MEMORY"), [rows[1]]);
+  assert.deepEqual(matches(rows, "docs memory"), []);
+});
+
+test("sleep is conservative, even when requested manually", () => {
+  const idle = { web: true, ready: true, lastUsed: 10 };
+  for (const key of ["selected", "split", "pinned", "pending", "protected", "media", "sharing"]) {
+    assert.ok(sleepReason({ ...idle, [key]: true }, 0), key);
+  }
+  assert.ok(sleepReason({ ...idle, ready: false }, 0));
+  assert.ok(sleepReason({ ...idle, web: false }, 0));
+  assert.ok(sleepReason({ ...idle, lastUsed: NaN }, 0));
+  for (const minutes of intervals) {
+    const end = idle.lastUsed + minutes * 60000;
+    assert.ok(sleepReason(idle, minutes, end - 1));
+    assert.equal(sleepReason(idle, minutes, end), "");
+  }
+});
+
+test("privacy totals combine categories and omit invalid counters", () => {
+  const events = [["Tracking cookies", 2], ["Fingerprinters", 1], ["Tracking cookies", 7],
+    ["Fingerprinters", 2], [undefined, 1], ["invalid", 0], ["invalid", NaN], ["invalid", -8]];
+  assert.deepEqual(breakdown(events), {
+    total: 13, rows: [["Tracking cookies", 9], ["Fingerprinters", 3], ["Other", 1]],
+  });
+  assert.deepEqual(breakdown([]), { total: 0, rows: [] });
+});

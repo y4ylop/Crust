@@ -1,7 +1,7 @@
 Unicode True
 !include "MUI2.nsh"
 !include "x64.nsh"
-!define VERSION "0.3.0"
+!define VERSION "0.4.0"
 !define CLIENT "Software\Clients\StartMenuInternet\Crust"
 !define PROGID "Software\Classes\Crust.WebLink"
 !define UNINSTALL "Software\Microsoft\Windows\CurrentVersion\Uninstall\Crust"
@@ -12,7 +12,7 @@ RequestExecutionLevel user
 SetCompressor /SOLID lzma
 !define MUI_ICON "..\..\ui\crust.ico"
 !define MUI_UNICON "..\..\ui\crust.ico"
-VIProductVersion "0.3.0.0"
+VIProductVersion "0.4.0.0"
 VIAddVersionKey "FileDescription" "Crust setup"
 VIAddVersionKey "ProductName" "Crust"
 VIAddVersionKey "FileVersion" "${VERSION}"

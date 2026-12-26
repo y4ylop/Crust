@@ -1,5 +1,9 @@
 <div id="page">
   <div id="surface"></div>
+  <button id="commands" class="corner" data-panel="commands">
+    <svg viewBox="0 0 24 24"><path d="m5 6 6 6-6 6m8 0h7"/></svg>
+    Commands <span id="updateBadge" hidden>Update</span>
+  </button>
   <button id="bookmarks" class="corner" aria-expanded="false">
     <svg viewBox="0 0 24 24"><path d="M6 21V5q0-2 2-2h8q2 0 2 2v16l-6-4z"/></svg>
     Bookmarks
@@ -17,6 +21,10 @@
 
   <section id="browser" aria-label="Crust settings" hidden>
     <header><h2>Crust settings</h2><button class="close" aria-label="Close">×</button></header>
+    <div class="actions">
+      <button data-panel="spaces">Workspaces</button><button data-panel="keys">Shortcuts</button>
+      <button data-panel="memory">Sleeping tabs</button><button data-panel="privacy">Privacy dashboard</button>
+    </div>
     <button class="wide" data-action="import">Import browser data…</button>
     <p>Choose a browser or a file. For bookmarks, you can also import HTML from the Library.</p>
     <label>Open previous tabs at startup<input id="session" type="checkbox"></label>
@@ -35,7 +43,7 @@
     </div>
     <input type="file" id="restore" accept=".json,application/json" hidden>
     <button id="undo" class="wide" hidden>Restore previous Home…</button>
-    <footer><button id="back">← Customize</button><button data-action="releases">Crust releases ↗</button></footer>
+    <footer><button id="back">← Customize</button><button data-panel="updates">Crust updates</button></footer>
   </section>
 
   <section id="confirm" aria-labelledby="confirmTitle" hidden>
