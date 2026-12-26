@@ -88,6 +88,8 @@ pub fn install(runtime: &Path, profile: &Path) -> Result<()> {
             "Desktop.sys.mjs",
             include_str!("../ui/home/Desktop.sys.mjs"),
         ),
+        ("styles/home.css", include_str!("../ui/home/home.css")),
+        ("styles/surface.css", include_str!("../ui/home/surface.css")),
         ("commands.mjs", include_str!("../ui/home/commands.mjs")),
         ("updates.mjs", include_str!("../ui/home/updates.mjs")),
         ("model.mjs", include_str!("../ui/home/model.mjs")),
@@ -119,6 +121,7 @@ mod tests {
         let temp = tempfile::tempdir()?;
         let runtime = temp.path();
         let exe = runtime.join(crate::install::EXE);
+        fs::create_dir_all(exe.parent().unwrap())?;
         let archive = runtime.join("omni.ja");
         fs::write(&exe, b"original executable")?;
         fs::write(&archive, b"original archive")?;

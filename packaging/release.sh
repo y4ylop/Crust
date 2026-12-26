@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build the two standalone archives and desktop installers from Linux.
+# Build the Linux and Windows packages, optionally including the universal Mac app.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml)
@@ -43,9 +43,14 @@ bash packaging/linux/build-rpm.sh
 makensis -V2 packaging/windows/crust.nsi
 cp "dist/rpmbuild/RPMS/x86_64/crust-browser-$version-1.x86_64.rpm" \
    "dist/Crust-$version-Windows-x64-Setup.exe" "$out/"
+extras=()
+if [[ "${CRUST_INCLUDE_MACOS:-0}" == 1 ]]; then
+    bash packaging/macos/build.sh
+    extras+=("Crust-$version-macOS-Universal.zip")
+fi
 (
     cd "$out"
     sha256sum "Crust-$version-Linux-x86_64.tar.gz" "Crust-$version-Windows-x64-Setup.exe" \
-        "Crust-$version-Windows-x64.zip" "crust-browser-$version-1.x86_64.rpm" > SHA256SUMS
+        "Crust-$version-Windows-x64.zip" "crust-browser-$version-1.x86_64.rpm" "${extras[@]}" > SHA256SUMS
     sha256sum -c SHA256SUMS
 )

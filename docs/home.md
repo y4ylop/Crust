@@ -1,6 +1,8 @@
 # Crust Home
 
-Press **Ctrl+T** in a regular Crust window. A new profile opens on Dunes with an empty row. You choose every site in that row. Private windows keep Firefox's private start page.
+Press **Ctrl+T** or **Command+T** on a Mac in a regular Crust window. A new profile opens on Dunes with an empty row. You choose every site in that row. Private windows keep Firefox's private start page.
+
+On High Sierra and Mojave, use **Open all tabs** for folders. The legacy engine lacks tab groups, split view and vertical tabs. Home uses the built-in styles on these systems. Other Mac releases use the current engine. On a Mac, Alt is Option. The Crust command shortcut uses Control, Shift and Space.
 
 ## Commands and workspaces
 

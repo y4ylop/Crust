@@ -1,11 +1,19 @@
 #![cfg_attr(windows, windows_subsystem = "windows")]
 
-#[cfg(not(all(target_arch = "x86_64", any(windows, target_os = "linux"))))]
-compile_error!("Crust currently packages Firefox for x86-64 Windows and Linux only.");
+#[cfg(not(any(
+    all(target_arch = "x86_64", any(windows, target_os = "linux")),
+    all(
+        target_os = "macos",
+        any(target_arch = "x86_64", target_arch = "aarch64")
+    )
+)))]
+compile_error!("Crust supports Windows and Linux x86-64, and Intel and Apple silicon Macs.");
 
 mod bundle;
 mod home;
 mod install;
+#[cfg(any(target_os = "macos", test))]
+mod macos;
 mod profile;
 #[cfg(test)]
 mod smoke;
@@ -18,7 +26,7 @@ use std::{
     process::{Command, ExitCode},
 };
 
-const HELP: &str = "Crust 0.4.1
+const HELP: &str = "Crust 0.5.0
 
 crust [--profile NAME] [--private | --addons | --check | --setup-only] [https://example.org]
 
@@ -141,6 +149,8 @@ fn parse(args: Vec<String>) -> Result<Options> {
 }
 
 fn data_dir() -> Result<PathBuf> {
+    #[cfg(target_os = "macos")]
+    let root = macos::root()?;
     #[cfg(windows)]
     let root = PathBuf::from(env::var_os("LOCALAPPDATA").context("LOCALAPPDATA missing")?)
         .join("CrustBrowser");
@@ -229,11 +239,14 @@ fn run(args: Vec<String>) -> Result<ExitCode> {
             "Crust is already installed. Use --addons to manage extensions for this profile."
         );
         ensure!(
-            exe.is_file() && runtime.join("application.ini").is_file(),
+            exe.is_file()
+                && install::resources(&runtime)
+                    .join("application.ini")
+                    .is_file(),
             "The Crust runtime is incomplete. Close Crust, rename the runtime folder to runtime-old, then reopen Crust. Keep profiles in place."
         );
         profile::create(&path, selection)?;
-        home::install(&runtime, &path)?;
+        home::install(&install::resources(&runtime), &path)?;
     }
     if opt.mode == Mode::Setup {
         ui::show("Setup finished. Launch Crust to open the profile.", false);
@@ -261,13 +274,22 @@ fn run(args: Vec<String>) -> Result<ExitCode> {
         }
         cmd.arg(url);
     }
-    let status = cmd
-        .status()
-        .context("Could not start the Crust Firefox runtime")?;
-    ensure!(
-        status.success(),
-        "The browser exited with {status}. If a window is already open, switch to it."
-    );
+    #[cfg(target_os = "macos")]
+    {
+        // Leave the browser running independently of the Finder launcher.
+        cmd.spawn()
+            .context("Could not open the Crust runtime on this Mac")?;
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        let status = cmd
+            .status()
+            .context("Could not start the Crust Firefox runtime")?;
+        ensure!(
+            status.success(),
+            "The browser exited with {status}. If a window is already open, switch to it."
+        );
+    }
     Ok(ExitCode::SUCCESS)
 }
 

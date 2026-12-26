@@ -1,8 +1,8 @@
 1 24 "ui/crust.manifest"
 101 ICON "ui/crust.ico"
 1 VERSIONINFO
- FILEVERSION 0,4,1,0
- PRODUCTVERSION 0,4,1,0
+ FILEVERSION 0,5,0,0
+ PRODUCTVERSION 0,5,0,0
  FILETYPE 1
 BEGIN
  BLOCK "StringFileInfo"
@@ -10,9 +10,9 @@ BEGIN
   BLOCK "040904B0"
   BEGIN
    VALUE "FileDescription", "Crust Browser Launcher\0"
-   VALUE "FileVersion", "0.4.1\0"
+   VALUE "FileVersion", "0.5.0\0"
    VALUE "ProductName", "Crust\0"
-   VALUE "ProductVersion", "0.4.1\0"
+   VALUE "ProductVersion", "0.5.0\0"
    VALUE "OriginalFilename", "Crust.exe\0"
   END
  END

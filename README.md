@@ -6,20 +6,27 @@ Crust pairs a small Rust launcher with Firefox ESR. You get a compact toolbar, a
 
 ![Crust Home with the Tide wallpaper, a clock and four pinned sites](docs/home.png)
 
-## Try 0.4.1
+## Try 0.5.0
 
 | Desktop | Installer | Standalone |
 | --- | --- | --- |
-| Fedora Workstation x86-64 | [RPM](https://github.com/y4ylop/Crust/releases/download/v0.4.1/crust-browser-0.4.1-1.x86_64.rpm) | [Linux tarball](https://github.com/y4ylop/Crust/releases/download/v0.4.1/Crust-0.4.1-Linux-x86_64.tar.gz) |
-| Windows 11 x64 | [Windows setup](https://github.com/y4ylop/Crust/releases/download/v0.4.1/Crust-0.4.1-Windows-x64-Setup.exe) | [Windows ZIP](https://github.com/y4ylop/Crust/releases/download/v0.4.1/Crust-0.4.1-Windows-x64.zip) |
+| Fedora Workstation x86-64 | [RPM](https://github.com/y4ylop/Crust/releases/download/v0.5.0/crust-browser-0.5.0-1.x86_64.rpm) | [Linux tarball](https://github.com/y4ylop/Crust/releases/download/v0.5.0/Crust-0.5.0-Linux-x86_64.tar.gz) |
+| macOS 10.13 or later | [Installation guide](INSTALL.md#macos) | [Universal ZIP for Intel and Apple silicon](https://github.com/y4ylop/Crust/releases/download/v0.5.0/Crust-0.5.0-macOS-Universal.zip) |
+| Windows 11 x64 | [Windows setup](https://github.com/y4ylop/Crust/releases/download/v0.5.0/Crust-0.5.0-Windows-x64-Setup.exe) | [Windows ZIP](https://github.com/y4ylop/Crust/releases/download/v0.5.0/Crust-0.5.0-Windows-x64.zip) |
 
-On Fedora, open a terminal in the download folder and run `sudo dnf install ./crust-browser-0.4.1-1.x86_64.rpm`. On Windows, run the installer for your account. Open **Crust** from the applications menu. First launch downloads a separate Firefox runtime and the extensions you choose from Mozilla. Allow about 125 MB with both selected.
+On Fedora, open a terminal in the download folder and run `sudo dnf install ./crust-browser-0.5.0-1.x86_64.rpm`. On Windows, run the installer for your account. On a Mac, unzip the download and move **Crust.app** to Applications. Open **Crust** from the applications menu. First launch downloads a separate Firefox runtime and the extensions you choose from Mozilla. Allow up to 190 MB on a Mac or 125 MB on Windows and Linux with both selected.
 
-**Prerelease.** The packages are unsigned. The Linux launcher and Home controls were tested in headless Firefox on Debian. Windows was cross-compiled. Desktop testing on Fedora and Windows 11 is still pending.
+**Prerelease.** The Mac app has an ad hoc signature and no Apple notarization. Gatekeeper may block it. The Windows and Linux packages are unsigned. Both ESR generations were tested headlessly on Debian. Native macOS, Fedora and Windows 11 desktop testing is pending.
 
-[Install or upgrade](INSTALL.md) · [Checksums](packages/0.4.1/SHA256SUMS) · [Build from source](docs/development.md) · [Releases](https://github.com/y4ylop/Crust/releases)
+[Install or upgrade](INSTALL.md) · [Checksums](packages/0.5.0/SHA256SUMS) · [Build from source](docs/development.md) · [Releases](https://github.com/y4ylop/Crust/releases)
 
-## New in 0.4.1
+## Mac preview
+
+One app selects the Firefox ESR release and extension versions for your Mac. High Sierra and Mojave use ESR 115. Catalina and later use ESR 153. Use **Command+T** for Home and click **Commands** for the shortcuts and workspace tools.
+
+**On 10.13 and 10.14**, folders open in separate tabs. Vertical tabs, split view, tab groups and custom Home CSS need the current engine. [Mozilla plans ESR 115 security fixes through March 2027](https://support.mozilla.org/en-US/kb/firefox-users-macos-1012-1013-1014-moving-to-extended-support). These operating systems no longer get routine security updates. Avoid sensitive browsing on them.
+
+## Browser icons
 
 Look for the Crust icon on new tabs, in Settings and beside built-in addresses. Private tabs have a purple mask on the icon. **Help → About Crust** shows the launcher version above the Firefox runtime details. Websites keep their own titles and icons.
 
@@ -62,7 +69,7 @@ Under **Customize**, set a solid color or wallpaper, match the toolbar accent, a
 
 ## Profiles and shortcuts
 
-Crust starts in `personal`. Use **Crust profiles** in the Windows Start menu or **Choose profile** in the Linux launcher menu. For a named profile, run `crust --profile work` on Fedora or `.\Crust.exe --profile work` in the Windows program folder.
+Crust starts in `personal`. Use **Crust profiles** in the Windows Start menu or **Choose profile** in the Linux launcher menu. On macOS, use `/Applications/Crust.app/Contents/MacOS/Crust --choose`. For a named profile, run `crust --profile work` on Fedora or `.\Crust.exe --profile work` in the Windows program folder.
 
 | Option | What it does |
 | --- | --- |

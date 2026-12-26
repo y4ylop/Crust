@@ -35,6 +35,8 @@ export class CrustHomeChild extends JSWindowActorChild {
     try {
       const snapshot = await this.sendQuery("Load");
       if (!this.document?.body) return;
+      this.groups = snapshot.groups;
+      this.splitView = snapshot.splitView;
       this.mount(doc);
       this.update(snapshot);
       doc.body.append(this.host);
@@ -60,8 +62,20 @@ export class CrustHomeChild extends JSWindowActorChild {
       return value;
     };
     this.custom = sheet("");
-    this.root.adoptedStyleSheets = [sheet(css)];
-    this.view.adoptedStyleSheets = [sheet(surface), this.custom];
+    if (Services.appinfo.platformVersion.startsWith("115.")) {
+      // ESR 115 cannot assign adoptedStyleSheets from a window actor. Its
+      // start-page policy allows packaged stylesheets but blocks inline CSS.
+      for (const [root, name] of [[this.root, "home"], [this.view, "surface"]]) {
+        const link = doc.createElement("link");
+        link.rel = "stylesheet";
+        link.href = "resource://crust-styles/" + name + ".css";
+        root.append(link);
+      }
+      this.$("#css").closest("details").hidden = true;
+    } else {
+      this.root.adoptedStyleSheets = [sheet(css)];
+      this.view.adoptedStyleSheets = [sheet(surface), this.custom];
+    }
     this.media = win.matchMedia("(prefers-color-scheme: dark)");
     this.media.addEventListener("change", () => {
       this.slot = null;
@@ -197,6 +211,7 @@ export class CrustHomeChild extends JSWindowActorChild {
     const previous = this.panel;
     if (!previous && panel) this.returnTo = this.view.activeElement || this.root.activeElement;
     this.panel = panel;
+    this.$("#page").classList.toggle("panel-open", !!panel);
     for (const item of this.root.querySelectorAll("section")) item.hidden = item.id !== panel;
     this.$("#bookmarks").setAttribute("aria-expanded", String(panel === "library"));
     this.$("#customize").setAttribute("aria-expanded", String(panel === "settings"));
@@ -286,6 +301,7 @@ export class CrustHomeChild extends JSWindowActorChild {
 
   async browser() {
     const settings = await this.sendQuery("Browser");
+    this.$("#vertical").closest("label").hidden = !settings.canUseVertical;
     for (const id of ["session", "vertical", "https"]) this.$("#" + id).checked = settings[id];
     this.$("#undo").hidden = !settings.undo;
     this.show("browser");
@@ -406,6 +422,7 @@ export class CrustHomeChild extends JSWindowActorChild {
     if (state.match) page.style.setProperty("--accent", accent(bg, dark));
     else page.style.removeProperty("--accent");
     wall.className = "wallpaper " + bg.type;
+    wall.classList.toggle("shaded", !state.clean);
     wall.style.backgroundImage = photo ? 'url("' + bg.data + '")' : "";
     this.at(".home").classList.toggle("photo", photo);
     this.at(".home").hidden = state.clean;
@@ -464,7 +481,7 @@ export class CrustHomeChild extends JSWindowActorChild {
         const img = this.node("img");
         img.alt = "";
         img.hidden = true;
-        this.on(img, () => { img.hidden = false; }, "load");
+        this.on(img, () => { img.hidden = false; icon.classList.add("has-icon"); }, "load");
         // Firefox resolves page-icon locally from Places.
         icons.set(item.url, img);
         icon.append(this.node("b", "", label(item)), img);
@@ -567,9 +584,9 @@ export class CrustHomeChild extends JSWindowActorChild {
     const count = folder.items.length;
     const group = this.$("#openGroup");
     group.disabled = count > 20;
-    group.textContent = count > 20 ? "Tab groups support up to 20 links here"
-      : "Open as tab group (" + count + ")";
-    this.$("#openPair").hidden = count !== 2;
+    group.textContent = count > 20 ? "Open up to 20 links at once"
+      : (this.groups ? "Open as tab group (" : "Open all tabs (") + count + ")";
+    this.$("#openPair").hidden = count !== 2 || !this.splitView;
     const list = this.$("#members");
     list.replaceChildren();
     for (const site of folder.items) {

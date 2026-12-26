@@ -1,0 +1,32 @@
+CRUST   /   0.5.0 preview   /   macOS Universal
+
+Move Crust.app to Applications and open it. Select the extensions you
+want on first launch. Setup downloads a private Firefox ESR from Mozilla.
+Allow about 190 MB for the download with both extensions. Use Crust.app
+to start the browser again. Keep any separate Firefox installation.
+
+This preview is ad-hoc signed. It has no Apple Developer ID signature or
+notarization. If macOS blocks the download, keep Gatekeeper enabled.
+See the source build instructions at
+https://github.com/y4ylop/Crust/blob/v0.5.0/docs/development.md#macos
+
+High Sierra and Mojave use Firefox ESR 115 and compatible extensions.
+These old operating systems no longer receive routine security updates.
+Avoid using them for sensitive accounts. Custom Home CSS, vertical tabs,
+tab groups and split view require the current engine.
+
+Use Command+T to open Home. Click Commands for browser tools. Try the
+following in Terminal for another profile or a preflight check.
+
+  /Applications/Crust.app/Contents/MacOS/Crust --choose
+  /Applications/Crust.app/Contents/MacOS/Crust --check
+
+The data folder is ~/Library/Application Support/Crust/Current on
+macOS 10.15 and newer, or ~/Library/Application Support/Crust/Legacy
+on 10.13 and 10.14. The two profiles stay separate after an OS upgrade.
+To replace this preview, quit the browser and replace Crust.app. To
+uninstall, move Crust.app to the Trash. Keep the data folder to retain
+profiles and bookmarks.
+
+The browser UI was exercised on Linux with both ESR generations. Native
+Mac launch, Gatekeeper, browser updates and the Dock still need testing.

@@ -1,6 +1,6 @@
 # Building Crust
 
-The crate targets x86-64 Windows and Linux. Use [Rust](https://rustup.rs/) 1.93 or newer. The locked dependency versions live in [Cargo.lock](../Cargo.lock).
+Crust builds for x86-64 Windows, x86-64 Linux, Intel Macs and Apple silicon Macs. Use [Rust](https://rustup.rs/) 1.93 or newer. The locked dependency versions live in [Cargo.lock](../Cargo.lock).
 
 Clone the repository, or extract the source ZIP and open the directory containing `Cargo.toml`.
 
@@ -8,6 +8,27 @@ Clone the repository, or extract the source ZIP and open the directory containin
 git clone https://github.com/y4ylop/Crust.git
 cd Crust
 ```
+
+## macOS
+
+Use a current development Mac with Xcode Command Line Tools, Rust and Python 3. To run a local build, start in the repository root. The first command installs the browser with both extensions in your normal Crust data folder. Omit it to use the interactive extension picker.
+
+```sh
+cargo run --release --locked -- --setup-only
+cargo run --release --locked
+```
+
+To package a Universal app, install both Rust targets and the Rust documentation component for its license notices.
+
+```sh
+rustup target add x86_64-apple-darwin aarch64-apple-darwin
+rustup component add rust-docs
+bash packaging/macos/build.sh
+```
+
+The build targets macOS 10.13 on Intel and 11.0 on Apple silicon. It builds the Finder icon from Crust's PNGs, combines both executables with `lipo`, applies an ad hoc signature and checks the bundle with `codesign`. The ZIP appears in `dist/release-VERSION`. This procedure provides no Developer ID or notarization.
+
+[src/macos.rs](../src/macos.rs) selects the engine, mounts the verified disk image read-only, copies Firefox with `ditto` and checks the original app signature. The launcher adds distribution extensions and AutoConfig files to that private copy under `Contents/Resources`. Check for any macOS signature or launch errors after configuration and after Firefox updates. Never modify the user's existing Firefox.app.
 
 ## Windows
 
@@ -48,7 +69,9 @@ On an x86-64 Linux builder, install the GNU Windows target and MinGW-w64 as abov
 bash packaging/release.sh
 ```
 
-The output is under `dist/release-VERSION`. Before tagging, compare package contents to the release builds, run the extracted launcher with `--help`, check the desktop entry, and test install, upgrade and uninstall on each target OS. The packaging script does not sign releases.
+The output is under `dist/release-VERSION`. Before tagging, compare package contents to the release builds, run the extracted launcher with `--help`, check the desktop entry, and test install, upgrade and uninstall on each target OS. Windows and Linux packages are unsigned.
+
+To include the Mac ZIP in the same checksum file, run `CRUST_INCLUDE_MACOS=1 bash packaging/release.sh`. On a Linux builder this also needs both Apple Rust targets, configured Cargo cross linkers and `rcodesign` (tested with 0.29.0). Reserve space for signature commands in the Mach-O headers, for example with `-Wl,-headerpad,0x1000` in a Zig linker wrapper. [check.py](../packaging/macos/check.py) checks both deployment targets, executable pages and resource hashes. Repeat the checks with Apple's tools on a Mac.
 
 ## Tests
 
@@ -65,6 +88,14 @@ The first-run test downloads the pinned runtime and both extensions into a tempo
 ```sh
 cargo test --release --locked fresh_profile -- --ignored --nocapture
 ```
+
+To verify both Mac disk images and all four extension downloads from any host, run the following test.
+
+```sh
+cargo test --release --locked mac_downloads_match_checksums -- --ignored
+```
+
+On a Mac, run `bash packaging/macos/test.sh` to validate the checked-in release with Apple’s tools, compile the dialogs and run the first-launch test against the local source. The test selects the engine appropriate to that machine. Also try a Finder download on a clean Intel High Sierra installation and a current Apple silicon Mac. Check Gatekeeper, cancel and retry setup, inspect the Dock, save a pin, quit and reopen. On ESR 115 verify that folders open in separate tabs and controls for unsupported features stay hidden. A headless test cannot cover these steps.
 
 For the Windows archive test, set `CRUST_WIN_INSTALLER` to a local copy of the installer pinned in [install.rs](../src/install.rs). The test verifies the file and extracts it without running it.
 
@@ -90,7 +121,7 @@ Test a theme transfer between two profiles with different pins. Reset and undo, 
 
 ## Desktop integration
 
-[Branding.sys.mjs](../ui/home/Branding.sys.mjs) registers a fixed list of browser artwork overrides in marked profiles. It updates the browser window title templates, Help menu and About dialog. It leaves the page title, site favicon, update service and Firefox version alone. Windows receives decoded images through the native window icon service. Linux uses the installed desktop entry and the loose GTK icons under the private runtime. The launcher checks these files on startup. Neither platform requires editing the browser executable or its resource archives.
+[Branding.sys.mjs](../ui/home/Branding.sys.mjs) registers a fixed list of browser artwork overrides in marked profiles. It updates the browser window title templates, Help menu and About dialog. It leaves the page title, site favicon, update service and Firefox version alone. Windows receives decoded images through the native window icon service. Linux uses the installed desktop entry and the loose GTK icons under the private runtime. The launcher checks these files on startup. The Mac launcher uses its own ICNS file. The Firefox process can retain Mozilla’s icon in the Dock.
 
 To regenerate the checked-in PNGs after changing [crust.svg](../ui/crust.svg) or the private badge, run `bash ui/branding/export.sh` with Inkscape installed. The installer and Windows launcher also use [crust.ico](../ui/crust.ico).
 
@@ -108,7 +139,7 @@ When testing an ESR change, use a clean test profile and check the following.
 ## Changing the defaults
 
 - [src/profile.rs](../src/profile.rs) defines new profiles, preferences and toolbar placements. [ui](../ui) contains the embedded icon and stylesheets. Rebuild and use a new profile name to see changes. For example, run `./target/release/crust --profile layout-test` on Linux.
-- [src/install.rs](../src/install.rs) pins the download URLs, sizes and SHA-256 hashes. Check Mozilla's [Firefox checksums](https://archive.mozilla.org/pub/firefox/releases/153.9.0esr/SHA256SUMS) and the official add-on records for [uBlock Origin](https://addons.mozilla.org/api/v5/addons/addon/ublock-origin/) and [Bitwarden](https://addons.mozilla.org/api/v5/addons/addon/bitwarden-password-manager/) when updating pins. Run the first-run test again on both platforms.
+- [src/install.rs](../src/install.rs) pins the download URLs, sizes and SHA-256 hashes. Check Mozilla's [Firefox checksums](https://archive.mozilla.org/pub/firefox/releases/153.9.0esr/SHA256SUMS) and the official add-on records for [uBlock Origin](https://addons.mozilla.org/api/v5/addons/addon/ublock-origin/) and [Bitwarden](https://addons.mozilla.org/api/v5/addons/addon/bitwarden-password-manager/) when updating pins. Check the [ESR 115 checksums](https://archive.mozilla.org/pub/firefox/releases/115.47.0esr/SHA256SUMS) for older Macs. Repeat the first-run test for each platform and engine generation.
 - [src/ui/win.rs](../src/ui/win.rs) implements the native Windows setup dialog and profile chooser. [src/main.rs](../src/main.rs) selects the profile and launches Firefox.
 
 Before distributing a build, test both extension popups, private browsing permissions and profile persistence on the target desktop. Use a disposable account for any autofill test. Exclude profile data and credentials from bug reports.

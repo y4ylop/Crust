@@ -52,8 +52,11 @@ prefs.addObserver(latestKey, () => {
 });
 
 function snapshot() {
+  const tabs = Services.wm.getMostRecentWindow("navigator:browser")?.gBrowser;
   return {
     state: current, revision, updateAvailable: available(),
+    groups: !!tabs?.addTabGroup,
+    splitView: !!tabs?.addTabSplitView && prefs.getBoolPref("browser.tabs.splitView.enabled", false),
     welcome: prefs.getBoolPref(welcomePref, false),
     bar: prefs.getCharPref(toolbarPref, "never"),
   };
@@ -144,6 +147,7 @@ export class CrustHomeParent extends JSWindowActorParent {
       }
       case "Browser":
         return {
+          canUseVertical: prefs.getDefaultBranch("").getPrefType("sidebar.verticalTabs") === prefs.PREF_BOOL,
           session: prefs.getIntPref("browser.startup.page", 1) === 3,
           vertical: prefs.getBoolPref("sidebar.verticalTabs", false),
           https: prefs.getBoolPref("dom.security.https_only_mode", false),
@@ -189,13 +193,12 @@ export class CrustHomeParent extends JSWindowActorParent {
             !prefs.getBoolPref("browser.tabs.splitView.enabled", false))) {
           return "Split view is unavailable. Try opening a tab group.";
         }
-        if (!data.split && !browser.addTabGroup) return "Tab groups are unavailable.";
         const tabs = folder.items.map(site => browser.addTab(webURL(site.url), {
           triggeringPrincipal: Services.scriptSecurityManager.createNullPrincipal({}),
           allowInheritPrincipal: false, inBackground: true,
         }));
         if (data.split) browser.addTabSplitView(tabs);
-        else browser.addTabGroup(tabs, { label: folder.title });
+        else browser.addTabGroup?.(tabs, { label: folder.title });
         browser.selectedTab = tabs[0];
         return null;
       }

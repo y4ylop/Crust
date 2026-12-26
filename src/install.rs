@@ -59,6 +59,54 @@ pub const ADDONS: [Addon; 2] = [
     },
 ];
 
+#[cfg(any(target_os = "macos", test))]
+fn mac_packages(track: crate::macos::Track) -> (Package, [Addon; 2]) {
+    if track == crate::macos::Track::Current {
+        return (
+            Package {
+                name: "Firefox ESR for Mac",
+                url: "https://archive.mozilla.org/pub/firefox/releases/153.9.0esr/mac/en-US/Firefox%20153.9.0esr.dmg",
+                sha256: "123e1a3c0da93281fb1e79d68102055861591c7ba05c1ee7322711aa16ef9b6e",
+                size: 154_984_320,
+            },
+            ADDONS,
+        );
+    }
+    // Later versions require Firefox 128 (uBlock) and 141 (Bitwarden).
+    let mut addons = ADDONS;
+    addons[0].package = Package {
+        name: "uBlock Origin",
+        url: "https://addons.mozilla.org/firefox/downloads/file/5316374/ublock_origin-1.77.4.xpi",
+        sha256: "5ffd52b863d5a02a639423e90252f7a7f8866c5599e360970f4d1f69dfc4b74a",
+        size: 6_414_243,
+    };
+    addons[1].package = Package {
+        name: "Bitwarden",
+        url: "https://addons.mozilla.org/firefox/downloads/file/5278513/bitwarden_password_manager-2026.11.0.xpi",
+        sha256: "607d6433d9de151a4c51135ad9e70882460d0e0493a9b585f15a9848d5f10b97",
+        size: 28_129_360,
+    };
+    (
+        Package {
+            name: "Firefox 115 ESR for Mac",
+            url: "https://archive.mozilla.org/pub/firefox/releases/115.47.0esr/mac/en-US/Firefox%20115.47.0esr.dmg",
+            sha256: "03f40fd3800b4227daa02241d46582035e14a1c910541749ca35f4504708bb63",
+            size: 136_111_980,
+        },
+        addons,
+    )
+}
+
+#[cfg(target_os = "macos")]
+pub const EXE: &str = "Firefox.app/Contents/MacOS/firefox";
+
+pub fn resources(runtime: &Path) -> PathBuf {
+    #[cfg(target_os = "macos")]
+    return runtime.join("Firefox.app/Contents/Resources");
+    #[cfg(not(target_os = "macos"))]
+    runtime.to_path_buf()
+}
+
 #[cfg(windows)]
 pub const EXE: &str = "firefox.exe";
 #[cfg(target_os = "linux")]
@@ -85,7 +133,7 @@ fn download(package: &Package, file: &Path, progress: &Progress, from: u32, to: 
         cmd.creation_flags(0x08000000); // CREATE_NO_WINDOW
         cmd
     };
-    #[cfg(target_os = "linux")]
+    #[cfg(unix)]
     let mut cmd = Command::new("/usr/bin/curl");
     let mut child = cmd
         .args([
@@ -180,6 +228,12 @@ fn extract_linux(source: &Path, destination: &Path) -> Result<PathBuf> {
 }
 
 pub fn install(root: &Path, progress: &Progress, selection: Bundle) -> Result<()> {
+    #[cfg(target_os = "macos")]
+    let (engine, addons) = mac_packages(crate::macos::current()?);
+    #[cfg(target_os = "macos")]
+    let unpack = crate::macos::extract;
+    #[cfg(not(target_os = "macos"))]
+    let addons = ADDONS;
     #[cfg(windows)]
     let (engine, unpack) = (WIN, extract_windows);
     #[cfg(target_os = "linux")]
@@ -187,18 +241,22 @@ pub fn install(root: &Path, progress: &Progress, selection: Bundle) -> Result<()
     let stage = tempfile::Builder::new()
         .prefix("install-")
         .tempdir_in(root)?;
-    let archive = stage.path().join("runtime.bin");
+    let archive = stage.path().join(if cfg!(target_os = "macos") {
+        "runtime.dmg"
+    } else {
+        "runtime.bin"
+    });
     download(&engine, &archive, progress, 0, 62)?;
     progress.update(63, "Extracting Firefox ESR …".into())?;
     let core = unpack(&archive, stage.path())?;
     ensure!(
-        core.join(EXE).is_file() && core.join("application.ini").is_file(),
+        core.join(EXE).is_file() && resources(&core).join("application.ini").is_file(),
         "Incomplete Firefox runtime"
     );
-    let extensions = core.join("distribution/extensions");
+    let extensions = resources(&core).join("distribution/extensions");
     fs::create_dir_all(&extensions)?;
     selection.write(&core)?;
-    for ((addon, chosen), (from, to)) in ADDONS
+    for ((addon, chosen), (from, to)) in addons
         .iter()
         .zip([selection.ublock(), selection.bitwarden()])
         .zip([(70, 75), (75, 99)])
@@ -218,6 +276,39 @@ pub fn install(root: &Path, progress: &Progress, selection: Bundle) -> Result<()
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn mac_packages_match_engine_generations() {
+        use crate::macos::Track;
+        let (legacy, old) = mac_packages(Track::HighSierra);
+        let (current, new) = mac_packages(Track::Current);
+        assert!(legacy.url.ends_with("/mac/en-US/Firefox%20115.47.0esr.dmg"));
+        assert!(current.url.ends_with("/mac/en-US/Firefox%20153.9.0esr.dmg"));
+        for (i, addon) in old.iter().enumerate() {
+            assert_eq!(addon.id, new[i].id);
+            assert_ne!(addon.package.sha256, new[i].package.sha256);
+            assert_eq!(new[i].package.sha256, ADDONS[i].package.sha256);
+        }
+    }
+
+    #[test]
+    #[ignore = "downloads both Mac DMGs and compatible signed extensions"]
+    fn mac_downloads_match_checksums() -> Result<()> {
+        use crate::macos::Track;
+        let dir = tempfile::tempdir()?;
+        for track in [Track::HighSierra, Track::Current] {
+            let (dmg, addons) = mac_packages(track);
+            for item in [&dmg, &addons[0].package, &addons[1].package] {
+                download(
+                    item,
+                    &dir.path().join("artifact"),
+                    &Progress::default(),
+                    0,
+                    100,
+                )?;
+            }
+        }
+        Ok(())
+    }
     #[test]
     fn rejects_changed_downloads() {
         let f = tempfile::NamedTempFile::new().unwrap();

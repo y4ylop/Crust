@@ -1,0 +1,27 @@
+name: Mac release checks
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'packages/*/*-macOS-Universal.zip'
+      - '.github/workflows/macos.yml'
+      - 'packaging/macos/test.sh'
+
+permissions:
+  contents: read
+
+jobs:
+  first-launch:
+    strategy:
+      fail-fast: false
+      matrix:
+        host: [macos-latest, macos-26-intel]
+    runs-on: ${{ matrix.host }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Check the universal ZIP and start a clean browser profile
+        run: bash packaging/macos/test.sh

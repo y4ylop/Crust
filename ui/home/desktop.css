@@ -4,15 +4,26 @@
   direction: ltr;
   color-scheme: light dark;
   font: 14px/1.45 system-ui, sans-serif;
-  --paper: light-dark(#fffefd, #242428);
-  --ink: light-dark(#222127, #f6f5f5);
-  --hint: light-dark(#65636b, #bcbcc6);
-  --hair: light-dark(#e6e4e4, #414147);
-  --quiet: light-dark(#f4f3f3, #313137);
-  --warm: light-dark(#ae3b19, #ffab86);
-  --tint: light-dark(#fff0e8, #45332e);
+  --paper: #fffefd;
+  --ink: #222127;
+  --hint: #65636b;
+  --hair: #e6e4e4;
+  --quiet: #f4f3f3;
+  --warm: #ae3b19;
+  --tint: #fff0e8;
   color: var(--ink);
   background: var(--paper);
+}
+@media (prefers-color-scheme: dark) {
+  :host {
+    --paper: #242428;
+    --ink: #f6f5f5;
+    --hint: #bcbcc6;
+    --hair: #414147;
+    --quiet: #313137;
+    --warm: #ffab86;
+    --tint: #45332e;
+  }
 }
 * { box-sizing: border-box }
 button, input, select { font: inherit; color: inherit; background: var(--quiet); border: 0; border-radius: 9px; padding: 8px 12px }

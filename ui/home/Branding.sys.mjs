@@ -58,6 +58,17 @@ function brandWindow(win) {
   // localized private browsing suffix are kept intact.
   const main = doc.getElementById("mainWindowTitle");
   const original = main?.textContent;
+  // ESR 115 stores the localized templates on the root window instead.
+  const root = doc.documentElement;
+  const legacyBrand = root.getAttribute("data-title-default");
+  if (!main && legacyBrand) {
+    for (const key of ["data-title-default", "data-title-private",
+      "data-content-title-default", "data-content-title-private"]) {
+      const title = root.getAttribute(key);
+      if (title) root.setAttribute(key, title.replace(legacyBrand, "Crust"));
+    }
+    win.gBrowser.updateTitlebar();
+  }
   if (original && original !== "Crust") {
     for (const node of [main, doc.getElementById("privateWindowTitle")]) {
       if (!node?.textContent.includes(original)) continue;

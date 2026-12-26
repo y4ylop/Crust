@@ -1,4 +1,4 @@
-CRUST   /   0.4.1 preview   /   Linux x86-64
+CRUST   /   0.5.0 preview   /   Linux x86-64
 
 If you installed the RPM, open Crust from the applications menu or run
 crust in a terminal. Use crust --choose to pick or create a profile.

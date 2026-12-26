@@ -3,13 +3,29 @@
   color-scheme: light dark;
   display: block; position: fixed; inset: 0; z-index: 2147483647;
   direction: ltr; font: 14px/1.4 system-ui, sans-serif;
-  --panel: light-dark(#fffefd, #252529);
-  --fg: light-dark(#25242a, #f8f7f6);
-  --muted: light-dark(#605f64, #bebec7);
-  --line: light-dark(#dedce0, #4b4b51);
-  --soft: light-dark(#f3f2f1, #36363b);
-  --accent: light-dark(#b33f1f, #ffa078);
+  --switch: #cac9cd;
+  --button-text: white;
+  --danger: #a83427;
+  --panel: #fffefd;
+  --fg: #25242a;
+  --muted: #605f64;
+  --line: #dedce0;
+  --soft: #f3f2f1;
+  --accent: #b33f1f;
   color: var(--fg); accent-color: var(--accent);
+}
+@media (prefers-color-scheme: dark) {
+  :host {
+    --switch: #565660;
+    --button-text: #19191b;
+    --danger: #ff9d94;
+    --panel: #252529;
+    --fg: #f8f7f6;
+    --muted: #bebec7;
+    --line: #4b4b51;
+    --soft: #36363b;
+    --accent: #ffa078;
+  }
 }
 *, *::before, *::after { box-sizing: border-box }
 [hidden] { display: none !important }
@@ -45,7 +61,7 @@ section, aside {
   scrollbar-width: thin; overscroll-behavior: contain; font-size: 13px;
 }
 #welcome { left: 20px; right: auto; width: min(310px, 100% - 40px) }
-#page:has(section:not([hidden])) #welcome { display: none }
+#page.panel-open #welcome { display: none }
 @media(max-width: 510px) { #welcome { bottom: 78px; max-height: calc(100% - 98px) } }
 .wide { width: 100%; margin: 0 0 6px }
 .actions { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin: 9px 0 }
@@ -64,7 +80,7 @@ header { margin-bottom: 12px }
 label { min-height: 36px; font-weight: 510 }
 input[type=checkbox] {
   appearance: none; width: 33px; flex: none; height: 20px; border-radius: 12px;
-  background: light-dark(#cac9cd, #565660); padding: 2px;
+  background: var(--switch); padding: 2px;
 }
 input[type=checkbox]::before { display: block; content: ''; width: 14px; height: 14px; background: white; border-radius: 50%; box-shadow: 0 1px 3px #16151c44 }
 input:checked { background: var(--accent) }
@@ -90,13 +106,13 @@ summary { font-weight: 600 }
 p { color: var(--muted); overflow-wrap: anywhere }
 textarea, input:not([type]), input[type=search] { width: 100%; border-color: var(--line); font-weight: 400 }
 textarea { resize: vertical; min-height: 100px; font: 13px/1.55 monospace }
-#siteForm label:has(input:not([type])) { display: block; margin-bottom: 12px }
+#siteForm label.address-field { display: block; margin-bottom: 12px }
 #siteForm input:not([type]) { display: block; margin-top: 5px }
 select { max-width: 70%; padding: 6px 9px }
 footer { margin: 14px 0 0 }
-.primary { background: var(--accent); color: light-dark(white,#19191b); margin-left: auto }
+.primary { background: var(--accent); color: var(--button-text); margin-left: auto }
 .primary:hover { background: var(--accent); filter: brightness(1.12) }
-#unpin { color: light-dark(#a83427,#ff9d94) }
+#unpin { color: var(--danger) }
 #results, #members { max-height: min(50vh, 410px); overflow-y: auto; scrollbar-width: thin; margin: 10px -4px; padding: 4px }
 .row { min-height: 53px; border-bottom: 1px solid var(--line) }
 .row a, .row small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
