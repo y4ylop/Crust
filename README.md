@@ -30,6 +30,8 @@ After five idle minutes, eligible background tabs go to sleep. They stay in the 
 
 To keep your mail or chat site running, open it and press **Alt+Shift+M → Keep awake**. This saves the exact hostname across workspaces in your current profile.
 
+With both extensions active, 0.8.0 used **13.5% less RAM on Home** and **11.5% less on one local page** than 0.7.0 after two idle minutes. These are medians from three headless Linux runs. Firefox without extensions used less in both cases.
+
 [Memory measurements and test instructions](docs/memory.md) · [Which tabs stay awake](docs/home.md#sleeping-tabs)
 
 ## Mac preview

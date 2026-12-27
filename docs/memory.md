@@ -2,6 +2,83 @@
 
 Measure the whole browser process tree. Crust uses Firefox ESR for the browser window, web content and extensions. Measuring just the Rust launcher misses almost all the memory used while browsing.
 
+## Idle memory in 0.8.0
+
+After two minutes on Home, Crust 0.8.0 used **13.5% less RAM than 0.7.0** and **16.3% less than Firefox with the same extensions**. On one local page, the differences were 11.5% and 22.3% respectively. Firefox without extensions used the least memory at two minutes in both scenarios.
+
+The table shows whole-browser proportional set size (PSS) in MiB. The test left **Save memory** on and the browser untouched. No tabs went to sleep and no one clicked the manual button. Automatic cleanup targets idle use. Early readings varied and some were higher than 0.7.0. In several 10-second Home samples the extension process had yet to appear. Use the two-minute rows for comparisons.
+
+| Workload | Crust 0.8.0 | Crust 0.7.0 | Firefox with both extensions | Firefox without extensions |
+| --- | ---: | ---: | ---: | ---: |
+| Home, 10 s | 553.0 | 569.4 | 701.7 | 453.9 |
+| Home, 30 s | 593.6 | 578.2 | 769.3 | 422.1 |
+| Home, 2 min | 492.9 | 569.6 | 589.1 | 419.9 |
+| One page, 10 s | 598.9 | 570.6 | 634.8 | 431.3 |
+| One page, 30 s | 616.6 | 550.1 | 753.6 | 429.7 |
+| One page, 2 min | 489.9 | 553.4 | 630.8 | 426.5 |
+
+### Where the savings came from
+
+At two minutes, the main browser process used 80.2 MiB less on Home and 57.5 MiB less on one page compared with 0.7.0. The extension process did not show a consistent improvement. Crust leaves uBlock Origin and Bitwarden enabled by default. Their memory use can rise again after cleanup.
+
+| Workload | Crust 0.8.0 | Crust 0.7.0 | Firefox with both extensions | Firefox without extensions |
+| --- | ---: | ---: | ---: | ---: |
+| Home, extension process | 182.2 | 176.5 | 186.3 | 36.6 |
+| Home, main process | 228.1 | 308.3 | 281.8 | 263.0 |
+| One page, extension process | 183.0 | 187.9 | 210.7 | 35.1 |
+| One page, main process | 228.3 | 285.8 | 276.1 | 263.2 |
+
+These rows are independent medians for two process types. They exclude the other browser processes. Using **Alt+Shift+M → Free memory now** asks the same memory service to run on demand. Releasing caches can cause a brief pause and more CPU work when a page needs them again. This test measures neither responsiveness nor battery use.
+
+<details>
+<summary>See the three launches and test conditions</summary>
+
+| Workload | Crust 0.8.0 | Crust 0.7.0 | Firefox with both extensions | Firefox without extensions |
+| --- | ---: | ---: | ---: | ---: |
+| Home, 10 s, run 1 | 699.9 | 681.2 | 779.4 | 453.9 |
+| Home, 10 s, run 2 | 401.0 | 569.4 | 507.6 | 303.6 |
+| Home, 10 s, run 3 | 553.0 | 433.2 | 701.7 | 456.3 |
+| Home, 30 s, run 1 | 619.8 | 643.2 | 770.4 | 423.4 |
+| Home, 30 s, run 2 | 553.5 | 578.2 | 747.6 | 422.1 |
+| Home, 30 s, run 3 | 593.6 | 558.4 | 769.3 | 421.2 |
+| Home, 2 min, run 1 | 492.9 | 569.9 | 544.5 | 419.6 |
+| Home, 2 min, run 2 | 490.6 | 569.6 | 590.2 | 420.6 |
+| Home, 2 min, run 3 | 496.9 | 569.3 | 589.1 | 419.9 |
+| One page, 10 s, run 1 | 598.9 | 570.6 | 650.0 | 436.1 |
+| One page, 10 s, run 2 | 611.3 | 584.9 | 618.4 | 431.3 |
+| One page, 10 s, run 3 | 538.3 | 542.0 | 634.8 | 427.0 |
+| One page, 30 s, run 1 | 616.6 | 620.2 | 763.8 | 433.6 |
+| One page, 30 s, run 2 | 622.1 | 550.1 | 650.3 | 429.7 |
+| One page, 30 s, run 3 | 614.4 | 546.7 | 753.6 | 428.8 |
+| One page, 2 min, run 1 | 487.6 | 551.9 | 630.8 | 429.9 |
+| One page, 2 min, run 2 | 490.9 | 553.4 | 592.1 | 419.7 |
+| One page, 2 min, run 3 | 489.9 | 556.3 | 638.1 | 426.5 |
+
+Each launch used a fresh copy of a prepared profile on x86-64 Debian 13 with headless Firefox ESR 153.9.0 and only loopback networking. Both Crust versions used the same starting profile contents. All cases except bare Firefox had signed uBlock Origin 1.78.0 and Bitwarden 2026.11.2. Profiles contained no personal browsing data. The four browsers ran side by side in rotating launch order. Some builds and other tests ran on the same machine.
+
+Home timings start after launching the group. One-page timings start once all browsers report loading a local reading list of 200 entries. Each checkpoint uses the median of three samples taken three seconds apart. The summary uses the median of the three launches. Shared pages count proportionally. Absolute numbers will vary with hardware, tabs and caches. A helper named `crashreporter` appeared in 2 individual samples. Its memory is included in the totals. All four browser parents completed the runs.
+
+The benchmark used the 0.8.0 build before the manual button and its completion handling were added. The automatic cleanup service, timing and eligibility rules were the same. Separate browser tests exercised the button on ESR 115 and ESR 153.
+
+</details>
+
+[All 216 process samples](memory-0.8.0-startup.json) · [Measurement script](../tests/memory.py) · [Memory controls](home.md#free-unused-memory)
+
+### What the extensions cost
+
+One separate run compared all four installation choices on Crust 0.8.0. At two minutes, enabling both extensions used **164.6 MiB more** on Home than enabling neither. Both extensions share a process with other browser components, so adding their individual figures will double-count some costs.
+
+| Home | Both | uBlock Origin only | Bitwarden only | Neither |
+| --- | ---: | ---: | ---: | ---: |
+| All processes, 30 s | 552.0 | 437.0 | 402.5 | 280.9 |
+| All processes, 2 min | 430.6 | 359.7 | 355.0 | 266.0 |
+| Extension process, 30 s | 237.9 | 158.1 | 110.0 | 28.2 |
+| Extension process, 2 min | 162.9 | 93.3 | 100.5 | 25.3 |
+
+This experiment used four fresh profiles with the matching signed packages already available locally. The installations shared read-only engine libraries and resource archives on disk. Linux divides the memory for shared pages between users of those pages. Compare columns within this experiment only. A signed-in vault, different filter lists and real websites may change these numbers.
+
+[All 24 extension comparison samples](memory-0.8.0-bundles.json)
+
 ## Startup and one open tab in 0.7.0
 
 With one local page open for two minutes, Crust 0.7.0 used **44.6 MiB less RAM (7.8%)** than Firefox with the same extensions. Crust came in lower in all three runs. Against Crust 0.6.0 the median fell by 10.2 MiB, but 0.7.0 used slightly more in two of the three runs.
@@ -100,14 +177,14 @@ ESR="$HOME/Downloads/firefox"
 work=$(mktemp -d)
 (
   set -e
-  for v in 0.6.0 0.7.0; do
+  for v in 0.7.0 0.8.0; do
     mkdir "$work/$v"
     (cd "packages/$v" && sha256sum -c SHA256SUMS)
     tar -xzf "packages/$v/Crust-$v-Linux-x86_64.tar.gz" -C "$work/$v"
   done
   python3 tests/memory.py --firefox "$ESR" --bare --prepare "$work/cases" \
-    --crust "$work/0.7.0/Crust-Linux/crust" \
-    --previous "$work/0.6.0/Crust-Linux/crust"
+    --crust "$work/0.8.0/Crust-Linux/crust" \
+    --previous "$work/0.7.0/Crust-Linux/crust"
 )
 ```
 
@@ -119,7 +196,21 @@ For the measurements, disconnect the test machine from external networks or use 
 python3 tests/memory.py --prepared "$work/cases" --phase startup
 ```
 
-Each run checks the engine and extensions again and works on copies of the prepared profiles. Repeat the command to check variation. Use `--phase home`, `--phase single`, `--phase tabs` or `--phase idle` for one scenario. To repeat the earlier 12-tab comparison, prepare 0.5.0 and 0.6.0 instead, then use `--phase suite`. Delete the temporary directory printed by `echo "$work"` when finished. To test the comparison script without running any browsers, run `python3 -B -m unittest discover -s tests`.
+Each run checks the engine and extensions again and works on copies of the prepared profiles. Repeat the command to check variation. Use `--phase home`, `--phase single`, `--phase tabs` or `--phase idle` for one scenario. To repeat the earlier 12-tab comparison, prepare 0.5.0 and 0.6.0 instead, then use `--phase suite`. Keep the temporary directory for the optional extension comparison below. Delete it when finished. To test the comparison script without running any browsers, run `python3 -B -m unittest discover -s tests`.
+
+### Compare extension choices
+
+Use the same extracted 0.8.0 launcher and temporary directory. The preparation command needs network access and creates four independent Crust installations. Allow several GB of additional disk space. It checks that each profile has exactly the expected active signed extensions and compares their versions.
+
+```sh
+python3 tests/memory.py --crust "$work/0.8.0/Crust-Linux/crust" --bundles --prepare "$work/bundles"
+```
+
+Disconnect from external networks again, leaving loopback available. Run this before deleting the temporary directory.
+
+```sh
+python3 tests/memory.py --prepared "$work/bundles" --phase home
+```
 
 ## Check behavior on your desktop
 
