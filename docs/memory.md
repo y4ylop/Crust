@@ -2,7 +2,64 @@
 
 Measure the whole browser process tree. Crust uses Firefox ESR for the browser window, web content and extensions. Measuring just the Rust launcher misses almost all the memory used while browsing.
 
-## Linux results for 0.6.0
+## Startup and one open tab in 0.7.0
+
+With one local page open for two minutes, Crust 0.7.0 used **44.6 MiB less RAM (7.8%)** than Firefox with the same extensions. Crust came in lower in all three runs. Against Crust 0.6.0 the median fell by 10.2 MiB, but 0.7.0 used slightly more in two of the three runs.
+
+Home used **92.2 MiB less than 0.6.0** at the 10-second checkpoint. The advantage faded. At two minutes Home used 9.1 MiB more than 0.6.0 and 20 MiB more than Firefox with both extensions. Firefox without extensions used the least RAM at every checkpoint. These results cover only Home and one simple page. The 30-second readings varied substantially between launches.
+
+All figures are in MiB of proportional set size (PSS). Lower numbers mean less memory. Each row shows the median of three launches, using three samples per launch.
+
+| Workload | Crust 0.7.0 | Crust 0.6.0 | Firefox with both extensions | Firefox without extensions |
+| --- | ---: | ---: | ---: | ---: |
+| Home, 10 s | 678.0 | 770.2 | 776.8 | 452.3 |
+| Home, 30 s | 627.1 | 648.3 | 618.0 | 424.3 |
+| Home, 2 min | 562.4 | 553.3 | 542.4 | 415.9 |
+| One page, 10 s | 553.6 | 548.1 | 622.2 | 430.6 |
+| One page, 30 s | 551.7 | 601.1 | 759.9 | 432.2 |
+| One page, 2 min | 528.5 | 538.7 | 573.1 | 428.5 |
+
+### What changed
+
+- On the built-in Home and New Tab pages, Crust skips Firefox’s second, hidden feed when it recognizes the empty template. Private pages, unexpected templates and custom start URLs keep their usual behavior.
+- The Home clock pauses in hidden tabs. Crust avoids reapplying unchanged wallpaper images and custom CSS. The wallpaper preview only needs the full image while Customize is open.
+- In **Save memory** mode, Crust lowers the default ceiling for short-lived JavaScript objects to 16 MiB where it was higher. The garbage collector also gets smaller thresholds for new allocations and rapid heap growth. This can increase CPU use on script-heavy pages. To compare with the original engine settings, choose **Alt+Shift+M → Firefox defaults** and restart.
+
+### How to read the measurements
+
+The test launched the four browsers side by side on x86-64 Debian, with fresh copies of prepared profiles, headless Firefox ESR 153.9.0 and a network namespace limited to loopback. Both Crust versions used the same initial profile contents. The matching Firefox profile had the same signed uBlock Origin 1.78.0 and Bitwarden 2026.11.2 extensions. The last column measures Firefox with neither extension.
+
+Each round launched Home, closed the browsers and launched one local page with 200 short entries. The launch order rotated between rounds. Home timings start after starting the processes. The single-page timer starts after every browser reports that the page loaded. At each checkpoint the test took three samples three seconds apart. The 10-second figures describe early memory use. Timing first paint or measuring the peak would require a different test. The five-minute tab timer never fired. Other tests and builds shared the machine during portions of the run. The final packages include layout changes to the Sleeping tabs panel made after the benchmark build. The panel stayed closed throughout the test.
+
+<details>
+<summary>See each launch separately</summary>
+
+| Workload | Crust 0.7.0 | Crust 0.6.0 | Firefox with both extensions | Firefox without extensions |
+| --- | ---: | ---: | ---: | ---: |
+| Home, 10 s, run 1 | 678.0 | 774.2 | 800.5 | 463.0 |
+| Home, 10 s, run 2 | 675.8 | 648.9 | 776.8 | 443.1 |
+| Home, 10 s, run 3 | 705.9 | 770.2 | 760.9 | 452.3 |
+| Home, 30 s, run 1 | 680.4 | 720.7 | 623.5 | 423.3 |
+| Home, 30 s, run 2 | 579.5 | 648.3 | 582.2 | 424.3 |
+| Home, 30 s, run 3 | 627.1 | 629.1 | 618.0 | 425.7 |
+| Home, 2 min, run 1 | 572.5 | 593.7 | 532.3 | 411.0 |
+| Home, 2 min, run 2 | 562.4 | 548.1 | 542.4 | 415.9 |
+| Home, 2 min, run 3 | 556.3 | 553.3 | 548.0 | 421.1 |
+| One page, 10 s, run 1 | 605.7 | 731.2 | 622.2 | 430.0 |
+| One page, 10 s, run 2 | 553.6 | 548.1 | 772.2 | 430.6 |
+| One page, 10 s, run 3 | 548.1 | 546.8 | 605.9 | 431.1 |
+| One page, 30 s, run 1 | 550.1 | 589.9 | 759.9 | 432.2 |
+| One page, 30 s, run 2 | 551.7 | 608.5 | 639.3 | 432.0 |
+| One page, 30 s, run 3 | 626.5 | 601.1 | 777.9 | 432.5 |
+| One page, 2 min, run 1 | 528.5 | 524.0 | 571.0 | 422.6 |
+| One page, 2 min, run 2 | 527.9 | 538.7 | 573.1 | 430.2 |
+| One page, 2 min, run 3 | 549.2 | 547.1 | 642.4 | 428.5 |
+
+</details>
+
+[Raw process samples](memory-0.7.0.json) · [Measurement script](../tests/memory.py) · [Memory settings](home.md#sleeping-tabs)
+
+## Earlier 12-tab comparison for 0.6.0
 
 Crust used **12% less RAM** than Firefox with the same two extensions after two minutes with 12 tabs open. None of the tabs had gone to sleep yet. After eligible background tabs went to sleep, the gap grew to **38%**.
 
@@ -24,7 +81,7 @@ The table gives median memory use in MiB from one controlled run. Smaller number
 
 [Raw samples](memory-0.6.0.json) include process counts, totals and memory by process name. The labels `Crust`, `Previous`, `Firefox` and `Firefox-bare` follow the order of the table.
 
-## Method
+### Method for the 0.6.0 run
 
 The test uses headless Firefox ESR 153.9.0 on x86-64 Debian. It opens one Home tab in each browser, then starts fresh processes with 12 local reading lists on four different loopback addresses, three pages per site. Each list contains 200 short entries. There are no artificial memory allocations or external page dependencies. The test leaves background tabs untouched. Streaming sites, Web apps, hardware acceleration and pages that you interact with can behave differently.
 
@@ -34,7 +91,7 @@ Memory is the sum of Linux proportional set size (PSS) for the parent and its de
 
 ## Reproduce the comparison
 
-Run the test with your own trusted packages in a disposable directory. Use Python 3.10 or newer, the [Linux dependencies](../INSTALL.md#fedora-workstation) and a system that allows your own processes to read `/proc/PID/smaps_rollup`. Allow several GB of temporary disk and memory and about 12 minutes. Close unrelated applications. Never use a personal Firefox profile as a test fixture.
+Run the test with your own trusted packages in a disposable directory. Use Python 3.10 or newer, the [Linux dependencies](../INSTALL.md#fedora-workstation) and a system that allows your own processes to read `/proc/PID/smaps_rollup`. Allow several GB of temporary disk and memory and about 15 minutes. Close unrelated applications. Never use a personal Firefox profile as a test fixture.
 
 From the repository root, extract a clean copy of the [official ESR archive](https://archive.mozilla.org/pub/firefox/releases/153.9.0esr/linux-x86_64/en-US/firefox-153.9.0esr.tar.xz). Check its hash against [Mozilla's checksums](https://archive.mozilla.org/pub/firefox/releases/153.9.0esr/SHA256SUMS). Set `ESR` to the extracted directory containing `firefox` and `application.ini`.
 
@@ -43,14 +100,14 @@ ESR="$HOME/Downloads/firefox"
 work=$(mktemp -d)
 (
   set -e
-  for v in 0.5.0 0.6.0; do
+  for v in 0.6.0 0.7.0; do
     mkdir "$work/$v"
     (cd "packages/$v" && sha256sum -c SHA256SUMS)
     tar -xzf "packages/$v/Crust-$v-Linux-x86_64.tar.gz" -C "$work/$v"
   done
   python3 tests/memory.py --firefox "$ESR" --bare --prepare "$work/cases" \
-    --crust "$work/0.6.0/Crust-Linux/crust" \
-    --previous "$work/0.5.0/Crust-Linux/crust"
+    --crust "$work/0.7.0/Crust-Linux/crust" \
+    --previous "$work/0.6.0/Crust-Linux/crust"
 )
 ```
 
@@ -59,10 +116,10 @@ Preparation needs internet access. The two launchers download verified runtimes 
 For the measurements, disconnect the test machine from external networks or use a network namespace with only loopback enabled. The script itself does not block network access. The test pages use four local addresses from `127.0.0.1` through `127.0.0.4`. Run the following command from the same shell.
 
 ```sh
-python3 tests/memory.py --prepared "$work/cases" --phase suite
+python3 tests/memory.py --prepared "$work/cases" --phase startup
 ```
 
-Each run checks the engine and extensions again and works on copies of the prepared profiles. Repeat the command to check variation. Use `--phase home`, `--phase tabs` or `--phase idle` for a single scenario. Delete the temporary directory printed by `echo "$work"` when finished. To test the comparison script without running any browsers, run `python3 -B -m unittest discover -s tests`.
+Each run checks the engine and extensions again and works on copies of the prepared profiles. Repeat the command to check variation. Use `--phase home`, `--phase single`, `--phase tabs` or `--phase idle` for one scenario. To repeat the earlier 12-tab comparison, prepare 0.5.0 and 0.6.0 instead, then use `--phase suite`. Delete the temporary directory printed by `echo "$work"` when finished. To test the comparison script without running any browsers, run `python3 -B -m unittest discover -s tests`.
 
 ## Check behavior on your desktop
 
