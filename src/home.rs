@@ -91,6 +91,7 @@ pub fn install(runtime: &Path, profile: &Path) -> Result<()> {
         ("styles/home.css", include_str!("../ui/home/home.css")),
         ("styles/surface.css", include_str!("../ui/home/surface.css")),
         ("commands.mjs", include_str!("../ui/home/commands.mjs")),
+        ("idle.mjs", include_str!("../ui/home/idle.mjs")),
         ("updates.mjs", include_str!("../ui/home/updates.mjs")),
         ("model.mjs", include_str!("../ui/home/model.mjs")),
     ] {

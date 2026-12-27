@@ -59,6 +59,8 @@ kbd { font: 12px system-ui, sans-serif; border-radius: 6px; border: 1px solid va
 .lead small { font-size: 13px; white-space: normal }
 .memory-summary { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px }
 .memory-summary > div { min-width: 0 }
+.memory-actions { display: flex; flex-wrap: wrap; gap: 8px }
+.memory-summary .cleanup-status { flex-basis: 100%; font-size: 12px }
 .memory-summary button { background: var(--paper); color: var(--warm); font-size: 13px }
 .memory-summary button:hover { background: var(--tint) }
 .awake summary { cursor: pointer; padding: 8px 12px; color: var(--hint); font-size: 13px }

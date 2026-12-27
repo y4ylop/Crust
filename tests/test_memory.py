@@ -106,3 +106,56 @@ class ComparisonTest(unittest.TestCase):
             self.assertEqual(len(servers), i % 2)
             self.assertEqual(call.kwargs["repeat"], 1 + i // 2)
             self.assertEqual(next(iter(cases)), list(self.cases)[i // 2])
+
+    def test_bundle_preparation_separates_installs_and_checks_exact_extension_choices(self):
+        root = self.root / "bundles"
+        choices = []
+
+        def fake_launch(cmd, *, env, **kwargs):
+            if "--setup-only" in cmd:
+                choice = cmd[-1]
+                self.assertEqual(cmd[-2], "--extensions")
+                home = Path(env["XDG_DATA_HOME"])
+                self.assertEqual(home, root / choice)
+                runtime = home / "crust-browser/runtime"
+                runtime.mkdir(parents=True)
+                (runtime / "application.ini").write_text("BuildID=1234")
+                (runtime.parent / "profiles").mkdir()
+                choices.append(choice)
+            else:
+                profile = cmd[cmd.index("--profile") + 1]
+                name = profile.parents[2].name
+                addons = [{"id": addon, "version": "1", "location": "app-profile",
+                           "active": True, "signedState": 2} for addon in memory.BUNDLES[name]]
+                (profile / "extensions.json").write_text(json.dumps({"addons": addons}))
+
+        args = ["memory.py", "--prepare", str(root), "--bundles", "--crust", "crust"]
+        with patch("sys.argv", args), patch.object(memory.subprocess, "run", fake_launch), redirect_stdout(io.StringIO()):
+            memory.main()
+        self.assertEqual(choices, ["both", "ublock", "bitwarden", "none"])
+        cases = memory.prepared(root)
+        self.assertEqual(list(cases), choices)
+        for label, (_, path) in cases.items():
+            self.assertEqual(set(dict(memory.extensions(path))), memory.BUNDLES[label])
+        for who in ("ublock", "none"):
+            shutil.copyfile(cases["bitwarden"][1] / "extensions.json", cases[who][1] / "extensions.json")
+            with redirect_stdout(io.StringIO()), self.assertRaisesRegex(ValueError, "Extension mismatch"):
+                memory.verify(cases)
+            (cases[who][1] / "extensions.json").write_text(json.dumps({"addons": [
+                {"id": addon, "version": "1", "location": "app-profile", "active": True, "signedState": 2}
+                for addon in memory.BUNDLES[who]]}))
+
+    def test_bundle_choice_cannot_change_an_existing_comparison(self):
+        for extra in [["--prepared", str(self.root)], ["--crust", "crust", "--bare"],
+                      ["--crust", "crust", "--firefox", "esr"], ["--previous", "old"]]:
+            with patch("sys.argv", ["memory.py", "--bundles", *extra]), patch("sys.stderr", io.StringIO()), \
+                    self.assertRaises(SystemExit) as error:
+                memory.main()
+            self.assertEqual(error.exception.code, 2)
+
+    def test_unsigned_extra_extension_is_rejected_even_on_bare_firefox(self):
+        path = self.cases["Firefox-bare"][1] / "extensions.json"
+        path.write_text(json.dumps({"addons": [{"id": "other", "version": "1", "active": True,
+                                                "location": "app-profile", "signedState": 0}]}))
+        with redirect_stdout(io.StringIO()), self.assertRaisesRegex(ValueError, "unsigned"):
+            memory.verify(self.cases)

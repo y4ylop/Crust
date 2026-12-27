@@ -14,6 +14,11 @@ import threading
 import time
 
 
+UBLOCK = "uBlock0@raymondhill.net"
+BITWARDEN = "{446900e4-71c2-419f-a6a7-df9c091e268b}"
+BUNDLES = {"both": {UBLOCK, BITWARDEN}, "ublock": {UBLOCK}, "bitwarden": {BITWARDEN}, "none": set()}
+
+
 def memory(root):
     """Sum proportional set sizes. Never silently substitute parent RSS."""
     children = {}
@@ -70,8 +75,10 @@ class Page(BaseHTTPRequestHandler):
 
 def extensions(profile):
     addons = json.loads((profile / "extensions.json").read_text())["addons"]
-    return sorted((a["id"], a["version"]) for a in addons
-                  if a["location"] == "app-profile" and a["active"] and a.get("signedState", 0) >= 2)
+    active = [a for a in addons if a["location"] == "app-profile" and a["active"]]
+    if any((a.get("signedState") or 0) < 2 for a in active):
+        raise ValueError("Extension mismatch: an active profile extension is unsigned")
+    return sorted((a["id"], a["version"]) for a in active)
 
 
 def environment(home):
@@ -81,28 +88,35 @@ def environment(home):
                 XDG_CONFIG_HOME=str(home / "config"), XDG_CACHE_HOME=str(home / "cache"))
 
 
-def locations(root, previous, bare):
+def locations(root, previous, bare, bundles=False):
     cases = {}
-    for label in (["Crust", "Previous"] if previous else ["Crust"]):
+    labels = ["Crust", "Previous"] if previous else ["Crust"]
+    for label in (BUNDLES if bundles else labels):
         base = root / label / "crust-browser"
         cases[label] = base / "runtime", base / "profiles/personal"
+    if bundles:
+        return cases
     for label in (["Firefox", "Firefox-bare"] if bare else ["Firefox"]):
         cases[label] = root / label / "runtime", root / label / "profile"
     return cases
 
 
 def setup(root, args):
-    cases = locations(root, args.previous, args.bare)
-    for label, launcher in [("Crust", args.crust), ("Previous", args.previous)]:
+    cases = locations(root, args.previous, args.bare, args.bundles)
+    launchers = {key: args.crust for key in BUNDLES} if args.bundles else {
+        "Crust": args.crust, "Previous": args.previous}
+    for label, launcher in launchers.items():
         if launcher:
-            subprocess.run([launcher.resolve(), "--setup-only", "--extensions", "both"],
+            choice = label if args.bundles else "both"
+            subprocess.run([launcher.resolve(), "--setup-only", "--extensions", choice],
                            env=environment(root / label) | {"XDG_DATA_HOME": str(root / label)},
                            check=True)
     for label in ("Firefox", "Firefox-bare"):
         if label in cases:
             shutil.copytree(args.firefox.resolve(), cases[label][0], symlinks=True)
-    shutil.copytree(cases["Crust"][0] / "distribution/extensions",
-                    cases["Firefox"][0] / "distribution/extensions")
+    if not args.bundles:
+        shutil.copytree(cases["Crust"][0] / "distribution/extensions",
+                        cases["Firefox"][0] / "distribution/extensions")
     for runtime, profile in cases.values():
         binary = runtime / "firefox"
         profile.mkdir(exist_ok=True)
@@ -121,27 +135,26 @@ def setup(root, args):
 
 
 def verify(cases):
-    required = {"uBlock0@raymondhill.net", "{446900e4-71c2-419f-a6a7-df9c091e268b}"}
-    engine, addons = None, None
+    engine, versions = None, {}
     for label, (runtime, profile) in cases.items():
         build = (runtime / "application.ini").read_bytes()
         if engine is not None and engine != build:
             raise ValueError("Use the exact same ESR build for all cases")
         engine = build
         installed = extensions(profile)
-        if label != "Firefox-bare":
-            if {a[0] for a in installed} != required or (addons is not None and installed != addons):
+        required = set() if label == "Firefox-bare" else BUNDLES.get(label, BUNDLES["both"])
+        if len(installed) != len(required) or {a[0] for a in installed} != required:
+            raise ValueError(f"Extension mismatch in {label}: {installed}")
+        for name, version in installed:
+            if versions.setdefault(name, version) != version:
                 raise ValueError(f"Extension mismatch in {label}: {installed}")
-            addons = installed
-        elif installed:
-            raise ValueError("Use an unmodified Mozilla Firefox distribution")
         print(label, installed, flush=True)
 
 
 def prepared(root):
     # Only read fixed locations in a disposable test directory we created.
     labels = (root / "memory-cases.txt").read_text().splitlines()
-    cases = locations(root, "Previous" in labels, "Firefox-bare" in labels)
+    cases = locations(root, "Previous" in labels, "Firefox-bare" in labels, labels == list(BUNDLES))
     if list(cases) != labels:
         raise ValueError("Invalid benchmark directory")
     return cases
@@ -210,14 +223,19 @@ def main():
     parser.add_argument("--crust", type=Path, help="Crust launcher")
     parser.add_argument("--previous", type=Path, help="optional previous launcher")
     parser.add_argument("--bare", action="store_true", help="also test Firefox without add-ons")
+    parser.add_argument("--bundles", action="store_true",
+                        help="compare all four Crust extension selections in separate data directories")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--prepare", type=Path, help="set up fresh profiles in a new directory and exit")
     mode.add_argument("--prepared", type=Path, help="measure a trusted --prepare directory without setup")
     parser.add_argument("--phase", choices=["idle", "home", "tabs", "suite", "single", "startup"], default="tabs")
     args = parser.parse_args()
     if args.prepared:
-        if args.crust or args.firefox or args.previous or args.bare:
+        if args.crust or args.firefox or args.previous or args.bare or args.bundles:
             parser.error("Select browsers at preparation time")
+    elif args.bundles:
+        if not args.crust or args.firefox or args.previous or args.bare:
+            parser.error("Use --bundles with --crust alone")
     elif not args.crust or not args.firefox:
         parser.error("Setup requires --crust and --firefox")
     if args.prepare:

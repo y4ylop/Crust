@@ -1,4 +1,4 @@
-CRUST   /   0.7.0 preview   /   macOS Universal
+CRUST   /   0.8.0 preview   /   macOS Universal
 
 Move Crust.app to Applications and open it. Select the extensions you
 want on first launch. Setup downloads a private Firefox ESR from Mozilla.
@@ -8,7 +8,7 @@ to start the browser again. Keep any separate Firefox installation.
 This preview is ad-hoc signed. It has no Apple Developer ID signature or
 notarization. If macOS blocks the download, keep Gatekeeper enabled.
 See the source build instructions at
-https://github.com/y4ylop/Crust/blob/v0.7.0/docs/development.md#macos
+https://github.com/y4ylop/Crust/blob/v0.8.0/docs/development.md#macos
 
 High Sierra and Mojave use Firefox ESR 115 and compatible extensions.
 These old operating systems no longer receive routine security updates.
@@ -18,6 +18,10 @@ tab groups and split view require the current engine.
 Choose Commands > Sleeping tabs to change memory settings. Eligible
 background tabs sleep after five idle minutes by default. Pin pages
 with unsaved work. Restart Crust after changing process startup.
+
+Choose Free memory now in Sleeping tabs to reclaim unused memory
+across windows. Tabs stay loaded. Cleanup can briefly pause a busy
+page. Save memory also runs cleanup when idle after startup.
 
 Open a site and press Alt+Shift+M. Choose Keep awake to prevent Crust
 from putting that site to sleep. Process monitor shows live memory

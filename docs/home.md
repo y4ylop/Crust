@@ -32,6 +32,12 @@ Open **Commands → Sleeping tabs** or press **Alt+Shift+M**. You can control pr
 
 Sleeping tabs keep their place in the tab bar and reload when selected. Crust skips private windows, pinned tabs, selected tabs, split views, active media and calls it can detect, loading pages, dialogs, unload warnings and saved form data. Automatic checks also skip pages where Firefox has recorded an interaction. **Sleep background tabs** checks this workspace immediately and allows previously interacted-with pages to sleep after the other checks pass.
 
+#### Free unused memory
+
+Choose **Free memory now** to run one cleanup across the browser. It keeps tabs loaded and works with either process setting, even when the sleep timer is off. Wait for **Memory cleanup finished** before comparing usage in **Process monitor**. The amount freed depends on what the browser can reuse. A busy page may pause briefly, and rebuilding caches can take CPU time.
+
+With **Save memory**, Crust checks once a minute for a quiet moment after startup. It waits for 45 seconds without detected input. It defers cleanup while a private window or this panel is open, during detected playback or calls, or while tabs are loading. It can run again once at least four loaded tabs have closed or gone to sleep and ten minutes have passed since cleanup. All workspaces share these limits. Keeping Crust open on an idle page does not trigger repeated cleanups.
+
 #### Keep a site awake
 
 Visit the site in a regular tab, press **Alt+Shift+M** and choose **Keep awake** next to its name. Crust skips all tabs on that exact host during automatic and manual sleep. For example, saving `mail.example.org` covers every path on that host, including across different ports and both HTTP and HTTPS. It leaves `example.org` and `calendar.example.org` unchanged.
@@ -42,7 +48,7 @@ Crust stores the hostname in your current profile. The rule applies across regul
 
 Choose **Process monitor** in Sleeping tabs or search for it in Commands. Crust opens the built-in `about:processes` page. Several tabs can share one process. Save your work before closing any tabs or processes there.
 
-A site may keep unsaved work in memory without reporting it to Firefox. Pin ongoing work or turn the timer off. Save edits before using the manual button. See the memory test in the repository for what changes with different workloads.
+A site may keep unsaved work in memory without reporting it to Firefox. Pin ongoing work or turn the timer off. Save edits before choosing **Sleep background tabs**. See the memory test in the repository for what changes with different workloads.
 
 ### Privacy dashboard
 

@@ -1,6 +1,7 @@
 // One controller per normal browser window. Nothing from this module runs in
 // web pages. Workspace names travel with Firefox's own window session state.
 import { PrivateBrowsingUtils } from "resource://gre/modules/PrivateBrowsingUtils.sys.mjs";
+import { IdleCleanup, busyWindow } from "resource://crust-home/idle.mjs";
 import { newer, due, checkReleases } from "resource://crust-home/updates.mjs";
 import { desktop, version } from "resource://crust-home/Assets.sys.mjs";
 import {
@@ -32,6 +33,33 @@ const windows = () => [...controllers.keys()].filter(w => !w.closed && w.gBrowse
 const count = n => n.toLocaleString();
 const plural = (n, label) => count(n) + " " + label + (n === 1 ? "" : "s");
 
+
+const cleanup = new IdleCleanup({
+  now: () => ChromeUtils.now ? ChromeUtils.now() : Cu.now(),
+  dispatch: callback => ChromeUtils.idleDispatch(callback),
+  enabled: () => prefs.getBoolPref(leanKey, true),
+  safe() {
+    try {
+      let found = false;
+      for (const win of Services.wm.getEnumerator("navigator:browser")) {
+        if (PrivateBrowsingUtils.isWindowPrivate(win) || !controllers.has(win) ||
+            controllers.get(win).busy || busyWindow(win)) return false;
+        found = true;
+      }
+      return found;
+    } catch { return false; }
+  },
+  release(done) {
+    // Use Firefox's own asynchronous minimizer. It decides what can be
+    // reclaimed. No tab discard, extension restart or storage changes.
+    Cc["@mozilla.org/memory-reporter-manager;1"]
+      .getService(Ci.nsIMemoryReporterManager).minimizeMemoryUsage(done);
+  },
+});
+
+function noteInput(event) {
+  if (event.isTrusted) cleanup.activity();
+}
 
 const dailyKey = "crust.updates.daily";
 const failedKey = "crust.updates.failed";
@@ -99,7 +127,15 @@ class Desktop {
     this.lastUsed = new WeakMap();
     this.guards = new WeakMap();
     this.idleSince = Date.now();
+    cleanup.activity();
+    for (const type of ["keydown", "pointerdown", "pointermove", "wheel", "touchstart"]) {
+      win.addEventListener(type, noteInput, { capture: true, passive: true });
+    }
     const container = this.tabs.tabContainer;
+    container.addEventListener("TabClose", event => {
+      cleanup.activity();
+      if (!event.target.hasAttribute("pending")) cleanup.retired();
+    });
     container.addEventListener("TabOpen", event => this.lastUsed.set(event.target, Date.now()));
     container.addEventListener("TabAttrModified", event => {
       // After a call or a song, start a fresh grace period.
@@ -109,6 +145,7 @@ class Desktop {
       }
     });
     container.addEventListener("TabSelect", event => {
+      cleanup.activity();
       this.guards.delete(event.target);
       if (event.detail?.previousTab) this.lastUsed.set(event.detail.previousTab, Date.now());
     });
@@ -130,6 +167,7 @@ class Desktop {
       check(win);
       const minutes = sleepDelay();
       if (minutes) this.sleep(minutes).catch(console.error);
+      cleanup.check();
     }, 60000);
   }
 
@@ -533,6 +571,7 @@ class Desktop {
         } catch { /* Leave a tab alone if Firefox cannot save its state. */ }
       }
     } finally { this.busy = false; }
+    if (total) cleanup.retired(total);
     return total;
   }
 
@@ -591,13 +630,27 @@ class Desktop {
     lead.append(this.element("strong", count(sleeping) + " of " + plural(tabs.length, "tab") + " asleep"),
       this.element("small", nameOf(this.win) + " · " + plural(candidates, "background tab") + " to check"));
     const summary = this.element("div", undefined, "memory-summary lead");
-    summary.append(lead, this.button("Process monitor", () => this.monitor()));
+    const actions = this.element("div", undefined, "memory-actions");
+    const status = this.element("small", "Free unused memory across windows without sleeping tabs.", "cleanup-status");
+    status.setAttribute("role", "status");
+    status.id = "crust-cleanup-status";
+    const free = this.button("Free memory now", async () => {
+      free.disabled = true;
+      status.textContent = "Freeing memory…";
+      const ok = await cleanup.run();
+      if (!free.isConnected) return;
+      status.textContent = ok ? "Memory cleanup finished." : "Memory cleanup is unavailable.";
+      free.disabled = false;
+    });
+    free.setAttribute("aria-describedby", status.id);
+    actions.append(free, this.button("Process monitor", () => this.monitor()));
+    summary.append(lead, actions, status);
     this.main.append(summary);
     const lean = this.select("Process startup", [
       ["lean", "Save memory"], ["normal", "Firefox defaults"],
     ], prefs.getBoolPref(leanKey, true) ? "lean" : "normal");
     lean.addEventListener("change", () => prefs.setBoolPref(leanKey, lean.value === "lean"));
-    this.main.append(this.element("p", "Save memory starts fewer processes and frees unused JavaScript memory sooner. Restart Crust after changing this setting."));
+    this.main.append(this.element("p", "Save memory starts fewer processes and reclaims unused memory when idle. Restart Crust after changing this setting."));
     const interval = this.select("Sleep inactive tabs after", intervals.map(n =>
       [n, n ? n + " minutes" : "Off"]), sleepDelay());
     interval.addEventListener("change", () => {

@@ -26,7 +26,7 @@ use std::{
     process::{Command, ExitCode},
 };
 
-const HELP: &str = "Crust 0.7.0
+const HELP: &str = "Crust 0.8.0
 
 crust [--profile NAME] [--private | --addons | --check | --setup-only] [https://example.org]
 

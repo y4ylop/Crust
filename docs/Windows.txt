@@ -1,4 +1,4 @@
-CRUST   /   0.7.0 preview   /   Windows 11 x64
+CRUST   /   0.8.0 preview   /   Windows 11 x64
 
 After setup, open Crust from Start. If you downloaded the standalone
 ZIP, extract it and launch Crust.exe. For an upgrade, close Crust first
@@ -17,6 +17,10 @@ Sleeping tabs. Eligible tabs sleep after five idle minutes by default.
 Pin sites with unsaved work. You can turn the timer off or choose Firefox
 process defaults there. Restart Crust to apply process changes. Daily
 update checks are optional. Install Crust updates manually.
+
+Choose Free memory now in Sleeping tabs to reclaim unused memory
+across windows. Tabs stay loaded. Cleanup can briefly pause a busy
+page. Save memory also runs cleanup when idle after startup.
 
 Open a site and press Alt+Shift+M. Choose Keep awake to prevent Crust
 from putting that site to sleep. Process monitor shows live memory

@@ -138,6 +138,7 @@ When testing an ESR change, use a clean test profile and check the following.
 - Create two named windows. Open a private window and confirm it stays out of search. With session restore on, quit and check both names after restart.
 - Move a local HTTP tab with a form between windows. Check that the typed text survives. Try focus mode with horizontal and vertical tabs and check that Esc restores the original layout.
 - Use a pinned page, a form with unsaved data, a page with a leave warning and an idle web tab. Sleep background tabs and confirm only the idle page unloads. Select it and verify the reload.
+- In Sleeping tabs, use **Free memory now** with a draft form and several loaded tabs. Check that the form, tab states and both extensions survive. Repeat with Firefox defaults and the sleep timer off. The [idle scheduler](../ui/home/idle.mjs) shares one queue across workspaces. Its clock and cleanup service are injected so the tests can exercise the waiting periods without sleeping.
 - Check the privacy panel with an empty profile and a populated one. Compare daily counts to Firefox protections. Verify that no update request goes out until the user opts in or selects **Check now**.
 
 ## Changing the defaults

@@ -1,4 +1,4 @@
-CRUST   /   0.7.0 preview   /   Linux x86-64
+CRUST   /   0.8.0 preview   /   Linux x86-64
 
 If you installed the RPM, open Crust from the applications menu or run
 crust in a terminal. Use crust --choose to pick or create a profile.
@@ -25,6 +25,10 @@ Sleeping tabs. Eligible tabs sleep after five idle minutes by default.
 Pin sites with unsaved work. You can turn the timer off or choose Firefox
 process defaults there. Restart Crust to apply process changes. Daily
 update checks are optional. Install Crust updates manually.
+
+Choose Free memory now in Sleeping tabs to reclaim unused memory
+across windows. Tabs stay loaded. Cleanup can briefly pause a busy
+page. Save memory also runs cleanup when idle after startup.
 
 Open a site and press Alt+Shift+M. Choose Keep awake to prevent Crust
 from putting that site to sleep. Process monitor shows live memory
