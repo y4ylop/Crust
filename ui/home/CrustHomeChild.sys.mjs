@@ -27,11 +27,28 @@ function label(site) {
   return Array.from(site.title)[0].toUpperCase();
 }
 
+// Both ESRs check for an empty body before starting their default new-tab
+// renderer at DOMContentLoaded. Only retire a known, unused placeholder.
+function prepareHome(doc) {
+  if (doc.readyState !== "interactive" || !doc.body?.classList.contains("activity-stream") ||
+      Services.prefs.getBoolPref("browser.newtabpage.activity-stream.selfLoading.enabled", false) ||
+      Services.prefs.getBoolPref("browser.newtabpage.activity-stream.remote-renderer.enabled", false) ||
+      !doc.body.querySelector(":scope > div#root:empty")) return;
+  for (const child of doc.body.children) {
+    if (!child.matches("div#root:empty, div#footer-asrouter-container:empty, script[src]")) return;
+  }
+  doc.body.replaceChildren();
+}
+
 export class CrustHomeChild extends JSWindowActorChild {
-  async handleEvent() {
+  async handleEvent(event) {
     const doc = this.document;
     if (!["about:home", "about:newtab"].includes(doc.documentURI) ||
         doc.nodePrincipal.originAttributes.privateBrowsingId || this.root) return;
+    if (event.type === "DOMDocElementInserted") {
+      doc.addEventListener("readystatechange", () => prepareHome(doc), { once: true });
+      return;
+    }
     try {
       const snapshot = await this.sendQuery("Load");
       if (!this.document?.body) return;
@@ -76,6 +93,7 @@ export class CrustHomeChild extends JSWindowActorChild {
       this.root.adoptedStyleSheets = [sheet(css)];
       this.view.adoptedStyleSheets = [sheet(surface), this.custom];
     }
+    doc.addEventListener("visibilitychange", () => this.tick());
     this.media = win.matchMedia("(prefers-color-scheme: dark)");
     this.media.addEventListener("change", () => {
       this.slot = null;
@@ -423,11 +441,17 @@ export class CrustHomeChild extends JSWindowActorChild {
     else page.style.removeProperty("--accent");
     wall.className = "wallpaper " + bg.type;
     wall.classList.toggle("shaded", !state.clean);
-    wall.style.backgroundImage = photo ? 'url("' + bg.data + '")' : "";
+    if (this.background !== bg) {
+      wall.style.backgroundImage = photo ? 'url("' + bg.data + '")' : "";
+      this.background = bg;
+    }
     this.at(".home").classList.toggle("photo", photo);
     this.at(".home").hidden = state.clean;
     this.at(".pins").classList.toggle("glass", state.glass);
-    this.custom.replaceSync(state.css);
+    if (this.appliedCSS !== state.css) {
+      this.custom.replaceSync(state.css);
+      this.appliedCSS = state.css;
+    }
     for (const id of ["auto", "match", "glass", "clock", "clean"]) this.$("#" + id).checked = state[id];
     this.$("#slots").hidden = !state.auto;
     this.$("#typography").hidden = !state.clock;
@@ -439,7 +463,7 @@ export class CrustHomeChild extends JSWindowActorChild {
     }
     this.$("#picker").value = bg.color || "#cf5b38";
     const sample = this.$('[data-type="image"] span');
-    sample.style.backgroundImage = wall.style.backgroundImage;
+    sample.style.backgroundImage = this.panel === "settings" ? wall.style.backgroundImage : "";
     sample.textContent = photo ? "" : "+";
     this.tick();
   }
@@ -449,7 +473,7 @@ export class CrustHomeChild extends JSWindowActorChild {
     win.clearTimeout(this.timer);
     const clock = this.at(".clock");
     clock.hidden = !this.state.clock;
-    if (clock.hidden || this.state.clean) return;
+    if (clock.hidden || this.state.clean || this.document.hidden) return;
     clock.className = "clock " + this.state.font;
     const options = { hour: "2-digit", minute: "2-digit" };
     if (this.state.format !== "local") options.hour12 = this.state.format === "12";

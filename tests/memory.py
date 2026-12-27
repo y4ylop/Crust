@@ -148,12 +148,12 @@ def prepared(root):
 
 
 @contextmanager
-def launch(root, case, label, hosts):
+def launch(root, case, label, hosts, per_site=3):
     runtime, profile = case
     with tempfile.TemporaryDirectory(dir=root) as temp:
         copy = Path(temp) / "profile"
         shutil.copytree(profile, copy, symlinks=True)
-        urls = [f"http://{host}:{port}/page/{label}/{n}" for host, port in hosts for n in range(3)]
+        urls = [f"http://{host}:{port}/page/{label}/{n}" for host, port in hosts for n in range(per_site)]
         app = subprocess.Popen([runtime / "firefox", "--headless", "--no-remote", "--profile",
                                 copy, *(urls or ["about:home"])],
                                env=environment(Path(temp)), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -172,30 +172,35 @@ def sample(app, label, phase):
     return mib
 
 
-def measure(root, cases, servers, phase):
+def measure(root, cases, servers, phase, *, repeat=None):
     hosts = [server.server_address for server in servers]
+    per_site = 1 if phase == "single" else 3
     for server in servers:
         server.ready.clear()
     with ExitStack() as stack:
-        apps = {key: stack.enter_context(launch(root, value, key, hosts))
+        apps = {key: stack.enter_context(launch(root, value, key, hosts, per_site))
                 for key, value in cases.items()}
         deadline = time.monotonic() + 90
-        while any(len(s.ready) != len(apps) * 3 for s in servers):
+        while any(len(s.ready) != len(apps) * per_site for s in servers):
             if time.monotonic() > deadline:
                 raise RuntimeError("Not all test tabs loaded")
             time.sleep(0.5)
         start = time.monotonic()
-        print(f"{phase}: {len(hosts) * 3 or 1} pages per browser ready", flush=True)
+        label = phase if repeat is None else f"{phase}-{repeat}"
+        print(f"{label}: {len(hosts) * per_site or 1} pages per browser ready", flush=True)
         # Give extensions time to initialize. At two minutes the automatic
         # timer has not fired. The final sample includes a full polling cycle.
-        for mark in ([30, 120, 405] if phase == "idle" else [30, 120]):
+        marks = [30, 120, 405] if phase == "idle" else [30, 120]
+        if repeat is not None:
+            marks.insert(0, 10)
+        for mark in marks:
             time.sleep(max(0, start + mark - time.monotonic()))
             values = {key: [] for key in apps}
             for i in range(3):
                 if i:
                     time.sleep(3)
                 for key, app in apps.items():
-                    values[key].append(sample(app, key, f"{phase}-{mark}"))
+                    values[key].append(sample(app, key, f"{label}-{mark}"))
             print("Median MiB", mark, {k: median(v) for k, v in values.items()}, flush=True)
 
 
@@ -208,7 +213,7 @@ def main():
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--prepare", type=Path, help="set up fresh profiles in a new directory and exit")
     mode.add_argument("--prepared", type=Path, help="measure a trusted --prepare directory without setup")
-    parser.add_argument("--phase", choices=["idle", "home", "tabs", "suite"], default="tabs")
+    parser.add_argument("--phase", choices=["idle", "home", "tabs", "suite", "single", "startup"], default="tabs")
     args = parser.parse_args()
     if args.prepared:
         if args.crust or args.firefox or args.previous or args.bare:
@@ -230,14 +235,24 @@ def main():
         if args.phase == "suite":
             measure(root, cases, [], "home")
         if args.phase != "home":
-            for i in range(1, 5):
+            sites = 1 if args.phase in ("single", "startup") else 4
+            for i in range(1, sites + 1):
                 srv = ThreadingHTTPServer((f"127.0.0.{i}", 0), Page)
                 srv.ready = set()
                 stack.callback(srv.server_close)
                 threading.Thread(target=srv.serve_forever, daemon=True).start()
                 stack.callback(srv.shutdown)
                 servers.append(srv)
-        measure(root, cases, servers, "idle" if args.phase == "suite" else args.phase)
+        if args.phase == "startup":
+            order = list(cases)
+            for trial in range(1, 4):
+                # Rotate the launch order so one build does not always go first.
+                group = {key: cases[key] for key in order}
+                measure(root, group, [], "home", repeat=trial)
+                measure(root, group, servers, "single", repeat=trial)
+                order = order[1:] + order[:1]
+        else:
+            measure(root, cases, servers, "idle" if args.phase == "suite" else args.phase)
 
 
 if __name__ == "__main__":

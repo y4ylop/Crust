@@ -25,12 +25,22 @@ Choose **Commands → Keyboard shortcuts** to reassign or disable the six Crust 
 
 ### Sleeping tabs
 
-Open **Commands → Sleeping tabs** or press **Alt+Shift+M**. The two settings work independently.
+Open **Commands → Sleeping tabs** or press **Alt+Shift+M**. You can control process startup and the sleep timer independently.
 
-- **Process startup** defaults to **Save memory**. Crust skips the hidden new tab and starts web processes on demand. It limits the ordinary process pool for each isolated site to two when Firefox's default is higher. Opening a new site may take longer, and busy tabs on the same site can compete with each other. Choose **Firefox defaults** and restart Crust to undo these changes.
+- **Process startup** defaults to **Save memory**. Crust skips the hidden new tab and starts web processes on demand. It limits the ordinary process pool for each isolated site to two when Firefox's default is higher. When Crust recognizes the built-in start page, it skips rendering the Firefox feed beneath Home. It also gives temporary JavaScript objects less room to accumulate between collections. New sites can take longer to open, busy tabs on the same site can compete with one another, and script-heavy sites may use more CPU. Choose **Firefox defaults** and restart Crust to undo these changes.
 - **Sleep inactive tabs after** defaults to **5 minutes** across regular workspaces. Choose 5, 10, 15, 30, 60 or 120 minutes, or **Off**. Crust preserves a previously saved choice, including Off. It checks once a minute, so allow up to an extra minute. Changing the timer or restarting the browser gives every tab a fresh interval.
 
 Sleeping tabs keep their place in the tab bar and reload when selected. Crust skips private windows, pinned tabs, selected tabs, split views, active media and calls it can detect, loading pages, dialogs, unload warnings and saved form data. Automatic checks also skip pages where Firefox has recorded an interaction. **Sleep background tabs** checks this workspace immediately and allows previously interacted-with pages to sleep after the other checks pass.
+
+#### Keep a site awake
+
+Visit the site in a regular tab, press **Alt+Shift+M** and choose **Keep awake** next to its name. Crust skips all tabs on that exact host during automatic and manual sleep. For example, saving `mail.example.org` covers every path on that host, including across different ports and both HTTP and HTTPS. It leaves `example.org` and `calendar.example.org` unchanged.
+
+Crust stores the hostname in your current profile. The rule applies across regular workspaces and survives a restart. To delete it, choose **Remove** next to the site. You can also open **Other saved sites** after closing the original tab. This setting cannot prevent a site from timing out or Firefox from unloading a tab under severe memory pressure.
+
+#### Check memory use
+
+Choose **Process monitor** in Sleeping tabs or search for it in Commands. Crust opens the built-in `about:processes` page. Several tabs can share one process. Save your work before closing any tabs or processes there.
 
 A site may keep unsaved work in memory without reporting it to Firefox. Pin ongoing work or turn the timer off. Save edits before using the manual button. See the memory test in the repository for what changes with different workloads.
 

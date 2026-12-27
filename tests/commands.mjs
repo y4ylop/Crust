@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  bindings, choices, defaults, shortcut, matches, workspaceName, sleepReason, sleepMinutes, sessionGuard, intervals, breakdown,
+  webHost, awakeSites, bindings, choices, defaults, shortcut, matches, workspaceName, sleepReason, sleepMinutes, sessionGuard, intervals, breakdown,
 } from "../ui/home/commands.mjs";
 
 test("shortcut maps round-trip, support Off, and reject collisions or unexpected keys", () => {
@@ -46,7 +46,7 @@ test("search matches all words across labels, host names and workspace names", (
 
 test("sleep is conservative, even when requested manually", () => {
   const idle = { web: true, ready: true, lastUsed: 10 };
-  for (const key of ["selected", "split", "pinned", "pending", "protected", "media", "sharing"]) {
+  for (const key of ["selected", "split", "pinned", "pending", "exempt", "protected", "media", "sharing"]) {
     assert.ok(sleepReason({ ...idle, [key]: true }, 0), key);
   }
   assert.ok(sleepReason({ ...idle, ready: false }, 0));
@@ -94,4 +94,30 @@ test("automatic sleep skips interactions and unknown interaction state", () => {
     assert.ok(sessionGuard(state, true));
     assert.equal(sessionGuard(state, false), "");
   }
+});
+
+test("Keep awake stores exact hostnames without credentials, ports, queries or paths", () => {
+  assert.equal(webHost("https://me:password@Mail.Example.org:8443/chat?key=private#p"), "mail.example.org");
+  assert.equal(webHost("http://[::1]:8080"), "[::1]");
+  assert.equal(webHost("https://example.org./"), "example.org");
+  assert.equal(webHost("https://bücher.example"), "xn--bcher-kva.example");
+  for (const url of ["about:privatebrowsing", "file:///draft", "moz-extension://test", "garbage"]) {
+    assert.equal(webHost(url), "");
+  }
+  const sites = awakeSites('["mail.example.org","mail.example.org","[::1]"]');
+  assert.equal(sites.size, 2);
+  assert.ok(sites.has(webHost("http://mail.example.org/")));
+  for (const host of ["example.org", "other.mail.example.org", "mail.example.org.evil"]) {
+    assert.equal(sites.has(host), false);
+  }
+});
+
+test("invalid preferences cannot become wildcard exceptions", () => {
+  for (const raw of ["", "null", "{}", "broken", '[null, 5, "x/p", "host:1", "*", "*.site", ""]']) {
+    assert.equal(awakeSites(raw).size, 0);
+  }
+  const tab = { web: true, ready: true, lastUsed: 0, exempt: true };
+  assert.equal(sleepReason(tab, 5, 360000), "Keep awake");
+  assert.equal(sleepReason(tab, 0, 360000), "Keep awake");
+  assert.equal(sleepReason({ ...tab, exempt: false }, 5, 360000), "");
 });

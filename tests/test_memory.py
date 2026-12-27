@@ -93,3 +93,16 @@ class ComparisonTest(unittest.TestCase):
                     changed = [data["addons"][0] | {key: value}, data["addons"][1]]
                     path.write_text(json.dumps({"addons": changed}))
                     memory.verify(self.cases)
+
+    def test_startup_compares_home_and_one_page_with_rotating_launch_order(self):
+        args = ["memory.py", "--prepared", str(self.root), "--phase", "startup"]
+        with patch("sys.argv", args), patch.object(memory, "measure") as measure, \
+                patch.object(memory, "ThreadingHTTPServer"), redirect_stdout(io.StringIO()):
+            memory.main()
+        self.assertEqual(measure.call_count, 6)
+        for i, call in enumerate(measure.call_args_list):
+            _, cases, servers, phase = call.args
+            self.assertEqual(phase, "single" if i % 2 else "home")
+            self.assertEqual(len(servers), i % 2)
+            self.assertEqual(call.kwargs["repeat"], 1 + i // 2)
+            self.assertEqual(next(iter(cases)), list(self.cases)[i // 2])

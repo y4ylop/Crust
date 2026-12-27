@@ -53,11 +53,39 @@ export function matches(rows, input) {
   });
 }
 
+// Save only the exact web host. Paths, credentials, ports and queries never
+// enter the preference. Subdomains have their own entries.
+export function webHost(spec) {
+  try {
+    const url = new URL(spec);
+    if (url.protocol === "http:" || url.protocol === "https:") {
+      return url.hostname.toLowerCase().replace(/\.$/, "");
+    }
+  } catch { /* No host for an invalid address. */ }
+  return "";
+}
+
+export function validHost(host) {
+  return typeof host === "string" && host.length > 0 && host.length <= 253 &&
+    !host.includes("*") && webHost("https://" + host + "/") === host;
+}
+
+export function awakeSites(raw) {
+  try {
+    const hosts = JSON.parse(raw);
+    if (Array.isArray(hosts)) {
+      return new Set(hosts.filter(validHost));
+    }
+  } catch { /* Use an empty set for a damaged preference. */ }
+  return new Set();
+}
+
 // Keep the decision independent of the tab objects so every guard can be tested.
 export function sleepReason(info, minutes, now = Date.now()) {
   if (info.selected || info.split) return "In view";
   if (info.pinned) return "Pinned";
   if (info.pending) return "Sleeping";
+  if (info.exempt) return "Keep awake";
   if (!info.web || !info.ready || info.protected) return "Protected";
   if (info.media || info.sharing) return "Media or call";
   if (!Number.isFinite(info.lastUsed) || now - info.lastUsed < minutes * 60000) return "Recently used";

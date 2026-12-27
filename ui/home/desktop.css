@@ -57,6 +57,14 @@ kbd { font: 12px system-ui, sans-serif; border-radius: 6px; border: 1px solid va
 .lead { padding: 14px 17px; background: var(--quiet); border-radius: 12px; margin: 6px }
 .lead strong { font-size: 23px; font-weight: 650; letter-spacing: -.025em }
 .lead small { font-size: 13px; white-space: normal }
+.memory-summary { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px }
+.memory-summary > div { min-width: 0 }
+.memory-summary button { background: var(--paper); color: var(--warm); font-size: 13px }
+.memory-summary button:hover { background: var(--tint) }
+.awake summary { cursor: pointer; padding: 8px 12px; color: var(--hint); font-size: 13px }
+.site-rule button { font-size: 12px; color: var(--warm) }
+main:has(.memory-summary) { max-height: min(63vh, 540px) }
+.memory-summary ~ p { margin-block: 0 9px }
 .crust-version {
   padding-inline-start: 77px;
   background: var(--quiet) url("resource://crust-home/branding/crust.svg") no-repeat 16px center / 46px;

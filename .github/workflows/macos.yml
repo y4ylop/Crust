@@ -17,7 +17,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        host: [xcode-27, macos-26-intel]
+        host: [macos-26, xcode-27, macos-26-intel]
     runs-on: ${{ matrix.host }}
     timeout-minutes: 15
     steps:

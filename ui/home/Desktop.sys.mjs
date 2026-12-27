@@ -5,7 +5,7 @@ import { newer, due, checkReleases } from "resource://crust-home/updates.mjs";
 import { desktop, version } from "resource://crust-home/Assets.sys.mjs";
 import {
   actions, choices, bindings, shortcut, matches, workspaceName,
-  sleepReason, sleepMinutes, defaultSleepMinutes, sessionGuard, intervals, breakdown,
+  sleepReason, sleepMinutes, defaultSleepMinutes, sessionGuard, intervals, breakdown, webHost, awakeSites, validHost,
 } from "resource://crust-home/commands.mjs";
 
 const html = "http://www.w3.org/1999/xhtml";
@@ -13,9 +13,19 @@ const nameKey = "crust-workspace";
 const shortcutKey = "crust.commands.keys";
 const sleepKey = "crust.sleep.minutes";
 const leanKey = "crust.memory.lean";
+const awakeKey = "crust.sleep.keepAwake";
 const controllers = new Map();
 const requestedNames = new WeakMap();
 const prefs = Services.prefs;
+let savedHosts, exceptions;
+function keepAwake() {
+  const raw = prefs.getStringPref(awakeKey, "[]");
+  if (raw !== savedHosts) {
+    exceptions = awakeSites(raw);
+    savedHosts = raw;
+  }
+  return exceptions;
+}
 const sleepDelay = () => sleepMinutes(prefs.getIntPref(sleepKey, defaultSleepMinutes));
 const keymap = () => bindings(prefs.getStringPref(shortcutKey, ""));
 const windows = () => [...controllers.keys()].filter(w => !w.closed && w.gBrowser);
@@ -247,7 +257,8 @@ class Desktop {
     const rows = [
       { title: "Workspaces", id: "spaces", tags: "window switch create rename" },
       { title: this.focused ? "Exit focus mode" : "Enter focus mode", id: "focus", tags: "hide tabs" },
-      { title: "Sleeping tabs", id: "memory", tags: "memory unload performance" },
+      { title: "Sleeping tabs", id: "memory", tags: "memory unload performance keep awake exceptions" },
+      { title: "Process monitor", tags: "ram cpu memory performance", run: () => this.monitor() },
       { title: "Privacy dashboard", id: "privacy", tags: "protection trackers" },
       { title: "Keyboard shortcuts", id: "keys", tags: "hotkeys customize" },
       { title: "Crust updates", id: "updates", tags: "version about releases",
@@ -472,9 +483,11 @@ class Desktop {
     const page = context?.currentWindowGlobal;
     const uri = browser.currentURI;
     try {
+      const sites = keepAwake();
       return sleepReason({
         selected: tab.selected || tab.multiselected, split: !!tab.splitview,
         pinned: tab.pinned, web: uri?.schemeIs("https") || uri?.schemeIs("http"),
+        exempt: sites.size > 0 && sites.has(webHost(uri?.spec)),
         ready: page && browser.isRemoteBrowser && !tab.hasAttribute("busy"),
         protected: tab.undiscardable || tab.hidden || browser.hasBeforeUnload ||
           tab.hasAttribute("attention") || browser.hasAttribute("tabmodalPromptShowing") ||
@@ -523,20 +536,68 @@ class Desktop {
     return total;
   }
 
+  monitor() {
+    this.close();
+    this.win.switchToTabHavingURI("about:processes", true);
+  }
+
+  changeException(host, add) {
+    const sites = new Set(keepAwake());
+    if (add) {
+      if (!validHost(host)) return;
+      sites.add(host);
+    } else {
+      sites.delete(host);
+    }
+    if (sites.size) prefs.setStringPref(awakeKey, JSON.stringify([...sites].sort()));
+    else prefs.clearUserPref(awakeKey);
+    this.open("memory");
+  }
+
+  siteControls() {
+    const current = webHost(this.tabs.selectedBrowser.currentURI?.spec);
+    const sites = keepAwake();
+    this.main.append(this.element("h3", "Keep awake"));
+    const siteRow = host => {
+      const saved = sites.has(host);
+      const line = this.element("div", undefined, "row site-rule");
+      const toggle = this.button(saved ? "Remove" : "Keep awake", () => this.changeException(host, !saved));
+      toggle.setAttribute("aria-label", saved ? "Remove " + host + " from Keep awake" : "Keep " + host + " awake");
+      const copy = this.element("span");
+      const name = this.element("strong", host);
+      name.title = host;
+      copy.append(name, this.element("small", saved ? "Always awake" : "Apply to all tabs on this host"));
+      line.append(copy, toggle);
+      return line;
+    };
+    if (current && validHost(current)) this.main.append(siteRow(current));
+    else this.main.append(this.element("p", "Open this panel on a website to keep it awake."));
+    const others = [...sites].filter(host => host !== current);
+    if (others.length) {
+      const details = this.element("details");
+      details.className = "awake";
+      details.append(this.element("summary", "Other saved sites (" + count(others.length) + ")"));
+      for (const host of others) details.append(siteRow(host));
+      this.main.append(details);
+    }
+  }
+
   memory() {
     const tabs = Array.from(this.tabs.tabs);
     const reasons = tabs.map(tab => this.reason(tab, 0));
     const sleeping = reasons.filter(reason => reason === "Sleeping").length;
     const candidates = reasons.filter(reason => !reason).length;
-    const lead = this.element("div", undefined, "lead");
+    const lead = this.element("div");
     lead.append(this.element("strong", count(sleeping) + " of " + plural(tabs.length, "tab") + " asleep"),
       this.element("small", nameOf(this.win) + " · " + plural(candidates, "background tab") + " to check"));
-    this.main.append(lead);
+    const summary = this.element("div", undefined, "memory-summary lead");
+    summary.append(lead, this.button("Process monitor", () => this.monitor()));
+    this.main.append(summary);
     const lean = this.select("Process startup", [
       ["lean", "Save memory"], ["normal", "Firefox defaults"],
     ], prefs.getBoolPref(leanKey, true) ? "lean" : "normal");
     lean.addEventListener("change", () => prefs.setBoolPref(leanKey, lean.value === "lean"));
-    this.main.append(this.element("p", "Save memory starts processes on demand and shares them across tabs from the same site. New tabs may open more slowly. Restart Crust to apply changes."));
+    this.main.append(this.element("p", "Save memory starts fewer processes and frees unused JavaScript memory sooner. Restart Crust after changing this setting."));
     const interval = this.select("Sleep inactive tabs after", intervals.map(n =>
       [n, n ? n + " minutes" : "Off"]), sleepDelay());
     interval.addEventListener("change", () => {
@@ -545,7 +606,8 @@ class Desktop {
       prefs.setIntPref(sleepKey, value);
       for (const c of controllers.values()) c.idleSince = Date.now();
     });
-    this.main.append(this.element("p", "Applies to all regular workspaces. Sleeping tabs reload when opened. Pin sites with unsaved work to keep them awake."));
+    this.main.append(this.element("p", "Tabs reload when opened. Pin unsaved work to keep it awake."));
+    this.siteControls();
     const now = this.button("Sleep background tabs", async () => {
       now.disabled = true;
       const n = await this.sleep(0);
