@@ -10,3 +10,10 @@
 /.vscode/
 .DS_Store
 Thumbs.db
+/mobile/android/local.properties
+/mobile/ios/DerivedData/
+**/xcuserdata/
+*.keystore
+*.jks
+*.p12
+*.mobileprovision

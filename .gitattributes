@@ -16,3 +16,4 @@
 *.exe binary
 *.rpm binary
 *.png binary
+*.apk binary
