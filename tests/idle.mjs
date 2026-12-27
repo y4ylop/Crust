@@ -139,3 +139,59 @@ test("sleeping and closing tabs do not require a live browser", () => {
   win.gBrowser.tabs.push({ closing: true }, { hasAttribute: key => key === "pending" });
   assert.equal(busyWindow(win), false);
 });
+
+test("one quiet startup opportunity per process, with no repeat on the minute timer", async () => {
+  const s = fixture(), c = s.cleanup, timers = [];
+  const schedule = (job, ms) => timers.push([job, ms]);
+  c.startup(schedule);
+  c.startup(schedule);
+  assert.equal(timers.length, 1);
+  const [job, ms] = timers.pop();
+  assert.equal(ms, 18000);
+  s.time = ms;
+  job();
+  s.tasks.shift()();
+  assert.equal(s.passes.length, 1);
+  s.passes[0]();
+  await c.running;
+  s.time = 60000;
+  c.check();
+  c.startup(schedule);
+  assert.equal(timers.length + s.tasks.length, 0);
+});
+
+test("a busy or interrupted startup falls back to a full quiet period", () => {
+  for (const reason of ["busy", "input", "late input", "manual", "disabled"]) {
+    const s = fixture(), c = s.cleanup;
+    let job;
+    c.startup(fn => { job = fn; });
+    s.time = 18000;
+    if (reason === "input") c.activity();
+    if (reason === "busy") s.safe = false;
+    job();
+    if (reason === "late input") c.activity();
+    if (reason === "disabled") s.automatic = false;
+    if (reason === "manual") c.run();
+    s.tasks.shift()?.();
+    if (reason === "manual") {
+      assert.equal(s.passes.length, 1);
+      continue;
+    }
+    assert.equal(s.passes.length, 0);
+    s.safe = s.automatic = true;
+    c.activity();
+    s.time += 44999;
+    c.check();
+    assert.equal(s.tasks.length, 0);
+    s.time++;
+    c.check();
+    s.tasks.shift()();
+    assert.equal(s.passes.length, 1);
+  }
+});
+
+test("Firefox defaults never schedule early cleanup", () => {
+  const s = fixture();
+  s.automatic = false;
+  s.cleanup.startup(() => assert.fail("unexpected timer"));
+});

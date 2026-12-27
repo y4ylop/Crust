@@ -99,6 +99,7 @@ export function attach(win) {
   if (PrivateBrowsingUtils.isWindowPrivate(win) || !win.toolbar.visible || controllers.has(win)) return;
   const controller = new Desktop(win);
   controllers.set(win, controller);
+  cleanup.startup((run, ms) => win.setTimeout(run, ms));
   check(win);
   win.addEventListener("unload", () => {
     controllers.delete(win);

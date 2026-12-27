@@ -36,7 +36,7 @@ Sleeping tabs keep their place in the tab bar and reload when selected. Crust sk
 
 Choose **Free memory now** to run one cleanup across the browser. It keeps tabs loaded and works with either process setting, even when the sleep timer is off. Wait for **Memory cleanup finished** before comparing usage in **Process monitor**. The amount freed depends on what the browser can reuse. A busy page may pause briefly, and rebuilding caches can take CPU time.
 
-With **Save memory**, Crust checks once a minute for a quiet moment after startup. It waits for 45 seconds without detected input. It defers cleanup while a private window or this panel is open, during detected playback or calls, or while tabs are loading. It can run again once at least four loaded tabs have closed or gone to sleep and ten minutes have passed since cleanup. All workspaces share these limits. Keeping Crust open on an idle page does not trigger repeated cleanups.
+With **Save memory**, this development build checks once after 18 seconds on an untouched launch. If you start browsing or a tab is busy, Crust falls back to its usual check once a minute after 45 seconds without detected input. It defers cleanup while a private window or this panel is open, during detected playback or calls, or while tabs are loading. It can run again once at least four loaded tabs have closed or gone to sleep and ten minutes have passed since cleanup. All workspaces share these limits. Keeping Crust open on an idle page does not trigger repeated cleanups.
 
 #### Keep a site awake
 

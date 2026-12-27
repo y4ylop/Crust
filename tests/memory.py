@@ -201,8 +201,8 @@ def measure(root, cases, servers, phase, *, repeat=None):
         start = time.monotonic()
         label = phase if repeat is None else f"{phase}-{repeat}"
         print(f"{label}: {len(hosts) * per_site or 1} pages per browser ready", flush=True)
-        # Give extensions time to initialize. At two minutes the automatic
-        # timer has not fired. The final sample includes a full polling cycle.
+        # Give extensions time to initialize. The default five-minute tab sleep
+        # timer has not fired at two minutes. The final sample includes a full polling cycle.
         marks = [30, 120, 405] if phase == "idle" else [30, 120]
         if repeat is not None:
             marks.insert(0, 10)
