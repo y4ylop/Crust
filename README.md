@@ -18,7 +18,7 @@ On Fedora, open a terminal in the download folder and run `sudo dnf install ./cr
 
 **Prerelease.** The Mac app has an ad hoc signature and no Apple notarization. Gatekeeper may block it. The Windows and Linux packages are unsigned. Both ESR generations were tested headlessly on Debian. The [Mac checks](https://github.com/y4ylop/Crust/actions/workflows/macos.yml) exercise the packaged launcher on hosted machines. Interactive desktop testing is pending.
 
-[Install or upgrade](INSTALL.md) · [Checksums](packages/0.8.0/SHA256SUMS) · [Build from source](docs/development.md) · [Releases](https://github.com/y4ylop/Crust/releases)
+[Install or upgrade](INSTALL.md) · [Checksums](packages/0.8.0/SHA256SUMS) · [Build from source](docs/development.md) · [Roadmap](docs/roadmap.md) · [Releases](https://github.com/y4ylop/Crust/releases)
 
 ## Memory use
 
